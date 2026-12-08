@@ -92,11 +92,13 @@ BimDown 适用于所有支持 Skill 或自定义指令的 Agent：**Claude Code*
 
 把以下内容粘贴给你的 Agent：
 
-> 安装 BimDown CLI：`npm install -g bimdown-cli`。下载 Skill 文件 https://raw.githubusercontent.com/NovaShang/BimDown/main/agent-skill/SKILL.md ，并安装到 `<你的全局Skill目录>/bimdown/SKILL.md`。
+> 帮我配置 BimDown。需要 Node.js 20+。安装 CLI：`npm install -g bimdown-cli`。然后把这个技能文件安装为技能（或加到你的指令里）：https://raw.githubusercontent.com/NovaShang/BimDown/main/agent-skill-zh/SKILL.md
 
 然后就可以提出"画一套 12 × 9 m 的两居室""找出所有厚度超过 0.3 m 的墙""给 lv-2 每个房间加一扇窗"这样的要求。Agent 会写 CSV + GeoJSON，反复运行 `bimdown build` 直到没有问题，再用 `bimdown render` 目视检查结果。
 
 想看着 Agent 建模：在 [bim.jouledown.com/editor](https://bim.jouledown.com/editor) 用"打开本地文件夹"打开项目目录（Chrome 或 Edge）。Agent 的修改约 10 秒内出现在二维/三维视图中，你的编辑会写回该文件夹，不会上传任何内容。
+
+在 bim.jouledown.com 上已有项目？用 **导出 → 项目 .zip** 导出，把 .zip 交给 Agent：Skill 会告诉它怎么解压，以及怎么重新打包，方便你用 **导入 → BimDown .zip** 传回云端。
 
 ## BimDown 与 IFC
 

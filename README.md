@@ -92,11 +92,13 @@ BimDown works with any agent that reads skills or custom instructions: **Claude 
 
 Paste this into your agent:
 
-> Install the BimDown CLI: `npm install -g bimdown-cli`. Download the skill file from https://raw.githubusercontent.com/NovaShang/BimDown/main/agent-skill/SKILL.md and install it to `<your-global-skill-directory>/bimdown/SKILL.md`.
+> Set up BimDown for me. It needs Node.js 20+. Install the CLI: `npm install -g bimdown-cli`. Then install this skill file as a skill (or add it to your instructions): https://raw.githubusercontent.com/NovaShang/BimDown/main/agent-skill/SKILL.md
 
 Then ask for things like "draw a 2-bedroom apartment, 12 × 9 m", "find all walls thicker than 0.3 m" or "add a window to every room on lv-2". The agent writes CSV + GeoJSON, runs `bimdown build` until it is clean, and `bimdown render` to check the result visually.
 
 To watch it work, open the project folder in [bim.jouledown.com/editor](https://bim.jouledown.com/editor) (Open local folder, Chrome or Edge): the agent's edits show up in 2D/3D within about 10 seconds, yours are written back to the folder, and nothing is uploaded.
+
+Have a project on bim.jouledown.com? Export it (**Export → Project .zip**) and give the .zip to your agent: the skill tells it how to unpack it, and how to zip it again so you can bring it back with **Import → BimDown .zip**.
 
 ## BimDown vs IFC
 
