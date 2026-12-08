@@ -7,6 +7,8 @@ import type { CanonicalElement } from '../model/elements.ts';
 import type { Level } from '../types.ts';
 import { parseFloorLayers } from '../model/parse.ts';
 import MeshInstances from './layers/MeshInstances.tsx';
+import { reportMeshIssue, type MeshIssueReason } from './meshIssues.ts';
+import { getProjectUnits, unitsPerMetreOf } from '../utils/units.ts';
 import { buildGeometryContext } from '../adapters/svg/buildContext.ts';
 import { ElementNode3D, ElementHighlight3D } from '../adapters/r3f/ElementNode3D.tsx';
 import type { GeometryContext } from '../elements/archetypes.ts';
@@ -133,7 +135,9 @@ function useVisibleLevels(allFloors: boolean): Set<string> {
 export default function FloorGroup({ allFloors: forceAll = false }: { allFloors?: boolean }) {
   const allFloors = useAllFloorsElements(forceAll);
   const visibleLevels = useVisibleLevels(forceAll);
-  const { project, document: liveDoc, currentLevel } = useEditorState();
+  const editorState = useEditorState();
+  const { project, document: liveDoc, currentLevel } = editorState;
+  const unitsPerMetre = unitsPerMetreOf(getProjectUnits(editorState));
   const mepSystems = project?.mepSystems;
   // Roofs / slabs / shafts of every level: wall tops attach across levels.
   const liveElements = liveDoc?.elements;
@@ -172,6 +176,8 @@ export default function FloorGroup({ allFloors: forceAll = false }: { allFloors?
               mepSystems={mepSystems}
               types={types}
               crossLevel={crossLevel}
+              unitsPerMetre={unitsPerMetre}
+              meshLevels={levelId === '__global__' ? visibleLevels : undefined}
             />
           </group>
         );
@@ -180,7 +186,7 @@ export default function FloorGroup({ allFloors: forceAll = false }: { allFloors?
   );
 }
 
-const RenderElements = memo(function RenderElements({ elements, levelId, levelElevation, levelElevations, mepSystems, types, crossLevel, ghost }: {
+const RenderElements = memo(function RenderElements({ elements, levelId, levelElevation, levelElevations, mepSystems, types, crossLevel, unitsPerMetre, meshLevels }: {
   elements: CanonicalElement[];
   levelId: string;
   levelElevation: number;
@@ -188,7 +194,9 @@ const RenderElements = memo(function RenderElements({ elements, levelId, levelEl
   mepSystems?: import('../types.ts').SystemDef[];
   types?: import('../model/types/catalog.ts').TypeCatalog;
   crossLevel?: CrossLevelIndex;
-  ghost?: boolean;
+  unitsPerMetre: number;
+  /** Global layer: levels shown in 3D; a mesh row tagged with another level is hidden like that level's elements. */
+  meshLevels?: Set<string>;
 }) {
   const allElements = useMemo(() => {
     const map = new Map<string, CanonicalElement>();
@@ -205,17 +213,30 @@ const RenderElements = memo(function RenderElements({ elements, levelId, levelEl
     return buildGeometryContext({ level, allLevels, allElements, mepSystems, types, crossLevel });
   }, [levelId, levelElevation, levelElevations, allElements, mepSystems, types, crossLevel]);
 
-  // mesh_file elements always go to MeshInstances (loads external .glb);
-  // everything else goes through the V2 element-module path.
-  const { meshElements, v2Elements } = useMemo(() => {
+  // GLBs that couldn't be used (scene id|file → reason): those elements fall
+  // back to their parametric geometry. Listed in the warnings panel (meshIssues.ts).
+  const [meshFallbacks, setMeshFallbacks] = useState<ReadonlyMap<string, MeshIssueReason>>(new Map());
+  const onMeshFallback = useMemo(() => (sceneId: string, file: string, reason: MeshIssueReason) => {
+    reportMeshIssue(sceneId, file, reason);
+    setMeshFallbacks(prev => new Map(prev).set(`${sceneId}|${file}`, reason));
+  }, []);
+
+  // mesh rows and mesh_file elements go to MeshInstances (loads external .glb);
+  // everything else, and elements whose GLB failed, through the V2 element-module path.
+  const { meshElements: allMeshElements, v2Elements } = useMemo(() => {
     const meshEls: CanonicalElement[] = [];
     const v2Els: CanonicalElement[] = [];
     for (const el of elements) {
-      if (el.attrs.mesh_file) meshEls.push(el);
+      const file = el.attrs.mesh_file;
+      if (el.tableName === 'mesh' || (file && !meshFallbacks.has(`${el.id}|${file}`))) meshEls.push(el);
       else v2Els.push(el);
     }
     return { meshElements: meshEls, v2Elements: v2Els };
-  }, [elements]);
+  }, [elements, meshFallbacks]);
+  const meshElements = useMemo(() => (meshLevels
+    ? allMeshElements.filter(el => el.tableName !== 'mesh' || !el.attrs.level_id
+      || !levelElevations.has(el.attrs.level_id) || meshLevels.has(el.attrs.level_id))
+    : allMeshElements), [allMeshElements, meshLevels, levelElevations]);
 
   // Element meshes are rendered into a detached group (never in the scene)
   // and merged into one mesh per material once committed, and again whenever
@@ -234,15 +255,16 @@ const RenderElements = memo(function RenderElements({ elements, levelId, levelEl
   return (
     <>
       {createPortal(
-        v2Elements.map(el => <ElementNode3D key={el.id} element={el} ctx={v2Ctx} />),
+        // tableName in the key: an id shared by two tables (a duplicate-id warning) still renders both
+        v2Elements.map(el => <ElementNode3D key={`${el.tableName}:${el.id}`} element={el} ctx={v2Ctx} />),
         source,
       )}
       <group ref={batchRef} />
       <FloorHighlights elements={v2Elements} ctx={v2Ctx} />
       {meshElements.length > 0 && (
         <Suspense fallback={null}>
-          <MeshInstances elements={meshElements} tableName="__mesh__"
-            levelElevation={levelElevation} levelElevations={levelElevations} ghost={ghost} />
+          <MeshInstances elements={meshElements} levelElevation={levelElevation}
+            unitsPerMetre={unitsPerMetre} onFallback={onMeshFallback} />
         </Suspense>
       )}
     </>

@@ -130,12 +130,23 @@ export function importLayerGeometry(
   elevation: number,
   csvMap: Map<string, CsvRow>,
   tableName: string,
+  /** Collects feature ids repeated in the file (later features are dropped). */
+  dups?: Set<string>,
 ): string {
   if (!geojsonContent) return geojsonContent;
   let fc: { features?: { geometry?: { type?: string; coordinates?: unknown }; properties?: Record<string, unknown> }[] };
   try { fc = JSON.parse(geojsonContent); } catch { return geojsonContent; }
   if (!Array.isArray(fc.features)) return geojsonContent;
   const spatial = SPATIAL_TABLES.has(tableName);
+  // A repeated feature id keeps its first feature (the rest would collide in the model).
+  const seen = new Set<string>();
+  fc.features = fc.features.filter(ft => {
+    const id = typeof ft.properties?.id === 'string' ? ft.properties.id : undefined;
+    if (!id) return true;
+    if (seen.has(id)) { dups?.add(id); return false; }
+    seen.add(id);
+    return true;
+  });
   for (const ft of fc.features) {
     const id = typeof ft.properties?.id === 'string' ? ft.properties.id : undefined;
     const row: CsvRow | undefined = id ? (csvMap.get(id) ?? { id }) : undefined;
@@ -165,6 +176,21 @@ export function importLayerGeometry(
   }
   return JSON.stringify(fc);
 }
+
+/** CSV rows keyed by id. A repeated id keeps its first row (as `bimdown validate`
+ *  reports it) and is added to `dups` instead of silently replacing the row. */
+export function rowsById(rows: CsvRow[], dups?: Set<string>): Map<string, CsvRow> {
+  const map = new Map<string, CsvRow>();
+  for (const row of rows) {
+    if (!row.id) continue;
+    if (map.has(row.id)) dups?.add(row.id);
+    else map.set(row.id, row);
+  }
+  return map;
+}
+
+/** Layer `duplicateIds` field from a collected set (omitted when empty). */
+const dupField = (dups: Set<string>) => (dups.size ? { duplicateIds: [...dups] } : {});
 
 /** True when a level layer (elevation ≠ 0) holds spatial geometry with a Z. In
  *  a project without the `spatial_z` marker such Z may be legacy level-relative
@@ -286,12 +312,8 @@ export async function loadProject(ds: DataSource): Promise<ProjectData> {
   for (const { disc, level, tableName, geojsonContent, csvContent } of results) {
     if (!geojsonContent && !csvContent) continue;
 
-    const csvMap = new Map<string, CsvRow>();
-    if (csvContent) {
-      for (const row of parseCsv(csvContent)) {
-        if (row.id) csvMap.set(row.id, row);
-      }
-    }
+    const dups = new Set<string>();
+    const csvMap = rowsById(csvContent ? parseCsv(csvContent) : [], dups);
     resolveRowTypes(csvMap, tableName, types);
 
     if (!floors.has(level.id)) {
@@ -306,8 +328,9 @@ export async function loadProject(ds: DataSource): Promise<ProjectData> {
     floors.get(level.id)!.layers.push({
       tableName,
       discipline: disc,
-      geojsonContent: importLayerGeometry(geojsonContent ?? '', level.elevation, csvMap, tableName),
+      geojsonContent: importLayerGeometry(geojsonContent ?? '', level.elevation, csvMap, tableName, dups),
       csvRows: csvMap,
+      ...dupField(dups),
     });
   }
 
@@ -341,19 +364,16 @@ export async function loadProject(ds: DataSource): Promise<ProjectData> {
       continue;
     }
 
-    const csvMap = new Map<string, CsvRow>();
-    if (csvContent) {
-      for (const row of parseCsv(csvContent)) {
-        if (row.id) csvMap.set(row.id, row);
-      }
-    }
+    const dups = new Set<string>();
+    const csvMap = rowsById(csvContent ? parseCsv(csvContent) : [], dups);
     resolveRowTypes(csvMap, tableName, types);
 
     globalLayers.push({
       tableName,
       discipline: disc,
-      geojsonContent: importLayerGeometry(geojsonContent ?? '', 0, csvMap, tableName),
+      geojsonContent: importLayerGeometry(geojsonContent ?? '', 0, csvMap, tableName, dups),
       csvRows: csvMap,
+      ...dupField(dups),
     });
   }
 
@@ -530,13 +550,8 @@ export async function loadLayer(
   ]);
   if (!geojsonContent && !csvContent) return null;
 
-  const csvMap = new Map<string, CsvRow>();
-  if (csvContent) {
-    const rows = parseCsv(csvContent);
-    for (const row of rows) {
-      if (row.id) csvMap.set(row.id, row);
-    }
-  }
+  const dups = new Set<string>();
+  const csvMap = rowsById(csvContent ? parseCsv(csvContent) : [], dups);
   resolveRowTypes(csvMap, tableName, types);
 
   let elev = elevation;
@@ -552,7 +567,8 @@ export async function loadLayer(
   return {
     tableName,
     discipline: TABLE_TO_DISCIPLINE[tableName] ?? 'architectural',
-    geojsonContent: importLayerGeometry(geojsonContent ?? '', elev, csvMap, tableName),
+    geojsonContent: importLayerGeometry(geojsonContent ?? '', elev, csvMap, tableName, dups),
     csvRows: csvMap,
+    ...dupField(dups),
   };
 }

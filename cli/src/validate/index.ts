@@ -92,6 +92,16 @@ export function validate(dir: string): string[] {
   }
   issues.push(...idRegistry.issues);
 
+  // 5b. mesh_file must point at a file in the project
+  for (const entry of csvEntries) {
+    for (let i = 0; i < entry.data.rows.length; i++) {
+      const file = entry.data.rows[i].mesh_file?.trim();
+      if (file && !existsSync(join(dir, file))) {
+        issues.push(`${entry.path}:${i + 2}  mesh_file "${file}" not found`);
+      }
+    }
+  }
+
   // 6. Enum validation
   for (const entry of csvEntries) {
     issues.push(...validateCsvEnums(entry.path, entry.table, entry.data));

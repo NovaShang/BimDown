@@ -1,112 +1,116 @@
 import { Suspense, useMemo, useState, useEffect, useRef, Component, type ReactNode } from 'react';
 import { useLoader } from '@react-three/fiber';
-import { MeshBasicMaterial, MeshStandardMaterial, BoxGeometry, Color, type Group, type Mesh } from 'three';
+import { Box3, MeshBasicMaterial, BoxGeometry, type Group } from 'three';
 import { GLTFLoader, OBJLoader } from 'three-stdlib';
 import type { CanonicalElement } from '../../model/elements.ts';
 import { useSelectionState } from '../../state/EditorContext.tsx';
 import { useDataSource } from '../../utils/DataSourceContext.tsx';
+import { meshPlacement, worldMeshMatches, type MeshPlacement, type Vec3 } from '../utils/meshPlacement.ts';
+import type { MeshIssueReason } from '../meshIssues.ts';
+import { applyHighlight, cloneWithOwnMaterials } from '../utils/meshMaterials.ts';
 
 interface MeshInstancesProps {
   elements: CanonicalElement[];
-  tableName: string;
   levelElevation: number;
-  levelElevations: Map<string, number>;
-  ghost?: boolean;
+  /** Project units per metre (GLBs are in metres). */
+  unitsPerMetre?: number;
+  /** The GLB can't be used (failed to load, or not where the element is). */
+  onFallback?: (sceneId: string, file: string, reason: MeshIssueReason) => void;
 }
 
 const PLACEHOLDER_GEO = new BoxGeometry(0.5, 0.5, 0.5);
 const PLACEHOLDER_MAT = new MeshBasicMaterial({ color: '#e53935', transparent: true, opacity: 0.4 });
 
-function GltfMesh({ url }: { url: string }) {
-  const gltf = useLoader(GLTFLoader, url);
-  const cloned = useMemo(() => gltf.scene.clone(true), [gltf]);
-  return <primitive object={cloned} />;
-}
-
-function ObjMesh({ url }: { url: string }) {
-  const obj = useLoader(OBJLoader, url);
-  const cloned = useMemo(() => obj.clone(true), [obj]);
-  return <primitive object={cloned} />;
-}
-
-function LoadedMesh({ url, originalPath }: { url: string; originalPath: string }) {
+function LoadedMesh({ url, originalPath, onBox }: { url: string; originalPath: string; onBox: (box: Box3) => void }) {
   const ext = originalPath.split('.').pop()?.toLowerCase();
-  if (ext === 'obj') return <ObjMesh url={url} />;
-  return <GltfMesh url={url} />;
+  return ext === 'obj' ? <ObjMesh url={url} onBox={onBox} /> : <GltfMesh url={url} onBox={onBox} />;
 }
 
-function PlaceholderMesh({ position }: { position?: [number, number, number] }) {
+function GltfMesh({ url, onBox }: { url: string; onBox: (box: Box3) => void }) {
+  const gltf = useLoader(GLTFLoader, url);
+  const cloned = useMemo(() => cloneWithOwnMaterials(gltf.scene), [gltf]);
+  useEffect(() => { onBox(new Box3().setFromObject(cloned)); }, [cloned, onBox]);
+  return <primitive object={cloned} />;
+}
+
+function ObjMesh({ url, onBox }: { url: string; onBox: (box: Box3) => void }) {
+  const obj = useLoader(OBJLoader, url);
+  const cloned = useMemo(() => cloneWithOwnMaterials(obj), [obj]);
+  useEffect(() => { onBox(new Box3().setFromObject(cloned)); }, [cloned, onBox]);
+  return <primitive object={cloned} />;
+}
+
+function PlaceholderMesh({ position }: { position?: Vec3 }) {
   return <mesh geometry={PLACEHOLDER_GEO} material={PLACEHOLDER_MAT} position={position} />;
 }
 
-class MeshErrorBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { hasError: boolean }> {
+class MeshErrorBoundary extends Component<{ children: ReactNode; onError: () => void }, { hasError: boolean }> {
   state = { hasError: false };
   static getDerivedStateFromError() { return { hasError: true }; }
-  render() { return this.state.hasError ? this.props.fallback : this.props.children; }
+  componentDidCatch() { this.props.onError(); }
+  render() { return this.state.hasError ? null : this.props.children; }
 }
 
-const HIGHLIGHT_COLOR = new Color('#06b6d4');
-
-/** Apply or remove selection highlight on all meshes in a group. */
-function applyHighlight(group: Group, highlighted: boolean) {
-  group.traverse(obj => {
-    const mesh = obj as Mesh;
-    if (!mesh.isMesh) return;
-    const mat = mesh.material as MeshStandardMaterial;
-    if (!mat.emissive) return;
-    if (highlighted) {
-      mat.emissive.copy(HIGHLIGHT_COLOR);
-      mat.emissiveIntensity = 0.4;
-    } else {
-      mat.emissive.setScalar(0);
-      mat.emissiveIntensity = 0;
-    }
-  });
-}
-
-/** Resolves a mesh file path to a loadable URL via DataSource, then renders. */
-function MeshElement({ meshFile, position, rotationY, elementId }: {
-  meshFile: string;
-  position?: [number, number, number];
-  rotationY?: number;
-  elementId?: string;
+/** One element's GLB, placed per the spec; reports a GLB it can't use. */
+function MeshElement({ el, placement, onFallback }: {
+  el: CanonicalElement;
+  placement: MeshPlacement;
+  onFallback?: MeshInstancesProps['onFallback'];
 }) {
+  const meshFile = el.attrs.mesh_file ?? '';
   const ds = useDataSource();
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const groupRef = useRef<Group>(null);
   const { selectedIds, hoveredId } = useSelectionState();
-  const prevHighlight = useRef(false);
+
+  const fallbackRef = useRef(onFallback);
+  useEffect(() => { fallbackRef.current = onFallback; }, [onFallback]);
+  const [fail] = useState(() => (reason: MeshIssueReason) => {
+    setFailed(true);
+    fallbackRef.current?.(el.id, meshFile, reason);
+  });
 
   useEffect(() => {
-    if (!meshFile) { setFailed(true); return; }
-    let revoked = false;
+    if (!meshFile) { fail('nofile'); return; }
+    let stale = false;
     ds.resolveUrl(meshFile).then(u => {
-      if (revoked) return;
-      if (!u) { setFailed(true); return; }
-      setUrl(u);
-    }).catch(() => { if (!revoked) setFailed(true); });
-    return () => { revoked = true; };
-  }, [meshFile, ds]);
+      if (stale) return;
+      if (!u) fail('load'); else setUrl(u);
+    }).catch(() => { if (!stale) fail('load'); });
+    return () => { stale = true; };
+  }, [meshFile, ds, fail]);
 
-  // Selection/hover highlight
-  const isHighlighted = !!(elementId && (selectedIds.has(elementId) || hoveredId === elementId));
+  const [loaded, setLoaded] = useState(false);
+  // World-frame GLBs must sit on the element (old exports wrote them around their own centre)
+  const onBox = useMemo(() => (box: Box3) => {
+    setLoaded(true);
+    if (placement.frame !== 'world' || box.isEmpty()) return;
+    const s = placement.scale;
+    const ok = worldMeshMatches(el, {
+      min: [box.min.x * s, box.min.y * s, box.min.z * s],
+      max: [box.max.x * s, box.max.y * s, box.max.z * s],
+    }, s);
+    if (!ok) fail('mismatch');
+  }, [placement, el, fail]);
+
+  const isHighlighted = selectedIds.has(el.id) || hoveredId === el.id;
   useEffect(() => {
-    if (prevHighlight.current === isHighlighted) return;
-    prevHighlight.current = isHighlighted;
     if (groupRef.current) applyHighlight(groupRef.current, isHighlighted);
-  }, [isHighlighted]);
+  }, [isHighlighted, loaded]);
 
-  if (failed || !meshFile) return <PlaceholderMesh position={position} />;
-  if (!url) return null; // loading URL
+  if (failed) {
+    // A mesh row has no parametric body: mark its own origin, never the world origin.
+    return el.tableName === 'mesh' ? <PlaceholderMesh position={placement.position} /> : null;
+  }
+  if (!url) return null;
 
   return (
-    <group ref={groupRef} position={position} rotation={[0, rotationY ?? 0, 0]}
-      userData={elementId ? { elementId } : undefined}
-    >
-      <Suspense fallback={<PlaceholderMesh />}>
-        <MeshErrorBoundary fallback={<PlaceholderMesh />}>
-          <LoadedMesh url={url} originalPath={meshFile} />
+    <group ref={groupRef} position={placement.position} rotation={[0, placement.rotationY, 0]}
+      scale={placement.scale} userData={{ elementId: el.id }}>
+      <Suspense fallback={null}>
+        <MeshErrorBoundary onError={() => fail('load')}>
+          <LoadedMesh url={url} originalPath={meshFile} onBox={onBox} />
         </MeshErrorBoundary>
       </Suspense>
     </group>
@@ -114,50 +118,21 @@ function MeshElement({ meshFile, position, rotationY, elementId }: {
 }
 
 /**
- * Renders elements that have a mesh_file attribute. Two modes:
- *
- * 1. mesh table: GLB in local coordinates, positioned by CSV x/y/z/rotation.
- *    rotationY = +rotation (the exporter baked local coords via RotateY(-rot)
- *    in the editor's own glTF frame, so we just re-apply +rot).
- *
- * 2. Other tables (slab, roof, railing, etc.): GLB already in world coordinates
- *    (glTF Y-up matching editor scene). No transform applied.
+ * Elements with a `mesh_file`: the GLB replaces the element's 3D, placed per
+ * the spec (three/utils/meshPlacement.ts). A GLB that can't be used is
+ * reported through `onFallback`; the caller then draws the element's
+ * parametric geometry instead (mesh rows get a placeholder at their origin).
  */
-export default function MeshInstances({ elements, levelElevation }: MeshInstancesProps) {
-  const meshItems = useMemo(() => {
-    return elements.map(el => {
-      const meshFile = el.attrs.mesh_file ?? '';
-
-      if (el.tableName === 'mesh') {
-        // Mesh table: local-coord GLB positioned by CSV
-        const x = parseFloat(el.attrs.x ?? '0');
-        const y = parseFloat(el.attrs.y ?? '0');
-        const z = parseFloat(el.attrs.z ?? '0');
-        const csvRotDeg = parseFloat(el.attrs.rotation ?? '0');
-        return {
-          id: el.id,
-          meshFile,
-          position: [x, levelElevation + z, -y] as [number, number, number],
-          // CSV rotation is Revit LocationPoint.Rotation (degrees CCW about up).
-          // The exporter bakes local GLB coords via RotateY(-rot) in the same
-          // glTF frame the editor uses (Revit X,Y,Z -> X,Z,-Y), so we reconstruct
-          // by re-applying +rot. (No base offset: at rot=0 the GLB is already in
-          // world orientation.)
-          rotationY: csvRotDeg * Math.PI / 180,
-        };
-      }
-
-      // Other tables: world-coord GLB, no transform
-      return { id: el.id, meshFile, position: undefined, rotationY: 0 };
-    });
-  }, [elements, levelElevation]);
-
-  if (meshItems.length === 0) return null;
-
+export default function MeshInstances({ elements, levelElevation, unitsPerMetre = 1, onFallback }: MeshInstancesProps) {
+  const items = useMemo(
+    () => elements.map(el => ({ el, placement: meshPlacement(el, levelElevation, unitsPerMetre) })),
+    [elements, levelElevation, unitsPerMetre],
+  );
+  if (items.length === 0) return null;
   return (
     <group>
-      {meshItems.map(item => (
-        <MeshElement key={item.id} meshFile={item.meshFile} position={item.position} rotationY={item.rotationY} elementId={item.id} />
+      {items.map(({ el, placement }) => (
+        <MeshElement key={`${el.tableName}:${el.id}|${el.attrs.mesh_file}`} el={el} placement={placement} onFallback={onFallback} />
       ))}
     </group>
   );

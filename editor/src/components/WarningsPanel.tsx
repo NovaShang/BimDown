@@ -7,6 +7,7 @@ import { parseFloorLayers } from '../model/parse.ts';
 import type { CanonicalElement } from '../model/elements.ts';
 import { metre } from '../annotation/geometry.ts';
 import { projectWarnings, type ModelWarning, type WarningKind } from '../warnings/modelWarnings.ts';
+import { meshIssueWarnings, meshIssuesVersion, subscribeMeshIssues } from '../three/meshIssues.ts';
 import { ZOOM_TO_EVENT } from './SchedulePanel.tsx';
 import { toElementId } from '../model/ids.ts';
 import { cn } from '../lib/utils';
@@ -17,15 +18,18 @@ export const WARNINGS_TOGGLE_EVENT = 'bimdown:toggle-warnings';
 /** The elements a row selects: a redundant room alone (its properties show the warning), else all involved. */
 const selectIds = (w: ModelWarning) => (w.kind === 'redundant_room' ? [w.ids[0]] : w.ids);
 
-const KIND_ORDER: WarningKind[] = ['insert_overlap', 'wall_overlap', 'redundant_room', 'unbounded_room', 'stair', 'duplicate_number', 'pile_edge', 'mep'];
+const KIND_ORDER: WarningKind[] = ['insert_overlap', 'wall_overlap', 'redundant_room', 'unbounded_room', 'stair', 'duplicate_number', 'duplicate_id', 'mesh', 'pile_edge', 'mep'];
 
 /**
  * Live project warnings (warnings/modelWarnings.ts), recomputed shortly after
  * the model settles so typing and dragging stay smooth.
  */
 export function useModelWarnings(state: EditorState): ModelWarning[] {
-  const warnings = useSyncExternalStore(subscribe, () => current);
+  const model = useSyncExternalStore(subscribe, () => current);
+  const meshVersion = useSyncExternalStore(subscribeMeshIssues, meshIssuesVersion);
   const { project, document: doc } = state;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const warnings = useMemo(() => [...model, ...meshIssueWarnings(project)], [model, meshVersion, project]);
   useEffect(() => {
     if (!project) { publish([]); return; }
     const timer = setTimeout(() => {
@@ -175,6 +179,8 @@ export default function WarningsPanel({ warnings, onClose }: { warnings: ModelWa
   }, [state.document]);
 
   const open = (w: ModelWarning) => {
+    // global/ rows have no plan to open
+    if (!state.project?.levels.some(l => l.id === w.levelId)) return;
     if (w.levelId !== state.currentLevel) {
       pending.current = w;
       dispatch({ type: 'SET_LEVEL', levelId: w.levelId });
