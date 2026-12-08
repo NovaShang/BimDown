@@ -4,11 +4,11 @@
 
 ### `rac_advanced/`
 
-Autodesk's Revit "rac_advanced_sample_project" (a 3-storey building with a roof and parapet level), exported to BimDown with the [Revit add-in](../revit-addin/). GeoJSON geometry (`format_version: 2`), metres.
+Autodesk's Revit "rac_advanced_sample_project" (a 3-storey building with a roof and parapet level), exported to BimDown with the [Revit add-in](../revit-addin/) from Revit 2026 (re-exported 2026-12). GeoJSON geometry (`format_version: 2`), metres.
 
-- 5 levels (`lv-1` to `lv-5`), 22 grids, about 980 elements: 146 walls, 34 curtain walls, 100 doors, 24 windows, 91 rooms, 176 structural columns, 37 beams, slabs, ceilings, roofs, stairs, railings, air terminals, 105 furniture rows (cafeteria tables and chairs, trees and shrubs from the Revit families, as built-in library components), plus 71 `mesh` elements (12 GLB files in `mesh/`) for geometry outside the format's scope
+- 5 levels (`lv-1` to `lv-5`), 22 grids, about 1,180 elements: 146 walls, 34 curtain walls, 83 doors (plus the curtain wall doors in `door_numbers`), 24 windows, 91 rooms, 176 structural columns, 37 beams, slabs, ceilings, 6 roofs (main roof, skylights, the courtyard gable, the entrance canopy), 5 multi-storey stairs with their runs, landings and stair railings, 22 railings, air terminals, 104 furniture rows (cafeteria tables and chairs, trees, shrubs, people, parking spaces as built-in library components), plus 45 `mesh` elements (shade supports, potted plants, three topography surfaces) and 11 GLB files in `mesh/`; types for walls, slabs, roofs, ceilings, doors, windows, columns, beams, curtain walls and railings
 - Used as the fixture for the CLI and editor tests
-- `bimdown validate` reports no issues. The raw export was repaired by [`scripts/fix-rac-advanced.mjs`](../scripts/fix-rac-advanced.mjs) (re-runnable; its header lists every change: section shapes, level numbers, slab openings, furniture, wall ends joined to the wall they meet so the rooms close). The remaining warnings are the model as drawn in Revit: free wall ends at openings, one duplicated wall (lv-2 `w-103` / `w-104`), and stair railings whose stairs were exported without geometry. Elements have no types (`type_id`) apart from furniture.
+- `bimdown validate` reports no issues. The raw export was repaired by [`scripts/fix-rac-advanced.mjs`](../scripts/fix-rac-advanced.mjs) (re-runnable; its header lists every change). On this export it only joins wall ends that stop at another wall's face, and closes the few-cm gaps between a curtain wall line and the wall line it meets with short room separators, so the rooms close. The remaining warnings are the model as drawn in Revit: free wall ends at openings, and its stairs' 146 mm risers (below the 150 mm the stair check asks for).
 
 ```bash
 npx bimdown-cli@latest info sample_data/rac_advanced

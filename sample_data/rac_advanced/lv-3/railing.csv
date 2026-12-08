@@ -1,4 +1,4 @@
-id,number,mesh_file,height
-rl-1,,,
-rl-2,,,
-rl-3,,,
+﻿id,number,material,type_id,host_id
+rl-1,,steel,rlt-guardrail-pipe,
+rl-2,,steel,rlt-guardrail-pipe,
+rl-3,,steel,rlt-guardrail-pipe,

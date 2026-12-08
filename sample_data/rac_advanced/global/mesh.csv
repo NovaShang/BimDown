@@ -41,32 +41,6 @@ ms-39,Generic Models,SHADE SUPPORT,,mesh/ms-1.glb,-9.847,27.589,2.555,240
 ms-40,Generic Models,SHADE SUPPORT,,mesh/ms-1.glb,-9.847,29.589,2.555,240
 ms-41,Generic Models,Potted Plant,lv-3,mesh/ms-41.glb,6.273,-4.959,8.006,0
 ms-42,Generic Models,Potted Plant,lv-3,mesh/ms-41.glb,6.654,-2.064,8.006,0
-ms-76,Furniture,Chair,lv-3,mesh/ms-76.glb,7.086,-7.474,7.6,270
-ms-77,Furniture,Chair,lv-3,mesh/ms-76.glb,7.086,-9.55,7.6,270
-ms-78,Furniture,Chair,lv-3,mesh/ms-76.glb,7.086,-11.017,7.6,270
-ms-79,Furniture,Couch,lv-3,mesh/ms-79.glb,7.086,-3.435,7.6,270
-ms-80,Furniture,Couch,lv-3,mesh/ms-79.glb,7.086,2.4,7.6,270
-ms-81,Furniture,Chair,lv-3,mesh/ms-76.glb,7.086,5.988,7.6,270
-ms-82,Furniture,Chair,lv-3,mesh/ms-76.glb,7.086,9.036,7.6,270
-ms-83,Furniture,Chair,lv-3,mesh/ms-76.glb,7.086,10.7,7.6,270
-ms-84,Furniture,Chair,lv-3,mesh/ms-76.glb,7.086,12.224,7.6,270
-ms-85,Furniture,Couch,lv-3,mesh/ms-79.glb,7.086,15.564,7.6,270
-ms-86,Furniture,Wastebasket2,lv-3,mesh/ms-86.glb,6.146,-6.687,7.6,0
-ms-87,Furniture,Wastebasket2,lv-3,mesh/ms-86.glb,6.146,-0.692,7.6,0
-ms-88,Furniture,Wastebasket2,lv-3,mesh/ms-86.glb,6.019,9.798,7.6,0
-ms-89,Furniture,Wastebasket2,lv-3,mesh/ms-86.glb,6.019,17.659,7.6,0
-ms-90,Furniture,"24"" x 24"" x 30""",lv-3,mesh/ms-90.glb,6.451,-8.439,7.6,0
-ms-91,Furniture,"24"" x 24"" x 30""",lv-3,mesh/ms-90.glb,6.451,-4.959,7.6,0
-ms-92,Furniture,"24"" x 24"" x 30""",lv-3,mesh/ms-90.glb,6.451,-1.924,7.6,0
-ms-93,Furniture,"24"" x 24"" x 30""",lv-3,mesh/ms-90.glb,6.451,3.931,7.6,0
-ms-94,Furniture,"24"" x 24"" x 30""",lv-3,mesh/ms-90.glb,6.451,4.997,7.6,0
-ms-95,Furniture,"24"" x 24"" x 30""",lv-3,mesh/ms-90.glb,6.451,8.109,7.6,0
-ms-96,Furniture,"24"" x 24"" x 30""",lv-3,mesh/ms-90.glb,6.451,13.976,7.6,0
-ms-97,Furniture,"24"" x 24"" x 30""",lv-3,mesh/ms-90.glb,6.451,17.075,7.6,0
-ms-98,Furniture,"24"" x 24"" x 30""",lv-3,mesh/ms-90.glb,6.451,-0.133,7.6,0
-ms-99,Furniture,Window Shade,lv-3,mesh/ms-99.glb,7.1,-9.52,7.6,270
-ms-100,Furniture,Window Shade,lv-3,mesh/ms-99.glb,7.1,-3.69,7.6,270
-ms-101,Furniture,Window Shade,lv-3,mesh/ms-99.glb,7.1,7.103,7.6,270
-ms-102,Furniture,Window Shade,lv-3,mesh/ms-99.glb,7.1,15.775,7.6,270
-ms-103,Furniture,Window Shade,lv-3,mesh/ms-99.glb,7.1,1.933,7.6,270
-ms-104,Furniture,Window Shade,lv-3,mesh/ms-99.glb,7.1,12.042,7.6,270
+ms-43,Topography,Surface,,mesh/ms-43.glb,42.856,-0.153,3.962,0
+ms-44,Topography,Subregion,,mesh/ms-44.glb,20.795,-15.354,-0.12,0
+ms-45,Topography,Surface,,mesh/ms-45.glb,23.336,3.654,-0.164,0

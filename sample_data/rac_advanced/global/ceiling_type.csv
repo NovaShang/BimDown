@@ -1,0 +1,4 @@
+﻿id,name,material,thickness
+clt-600-x-600mm-grid,600 x 600mm Grid,composite,0.052
+clt-plain,Plain,steel,0.057
+clt-furred-ceiling,Furred Ceiling,steel,0.0381

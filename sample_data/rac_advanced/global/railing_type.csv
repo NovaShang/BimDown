@@ -1,0 +1,4 @@
+﻿id,name,material,height,infill,baluster_spacing,baluster_size
+rlt-900mm-pipe,900mm Pipe,,1.219,balusters,1,0.025
+rlt-900mm-pipe-wall-monted,900mm Pipe - Wall Monted,,1.219,balusters,1,
+rlt-guardrail-pipe,Guardrail - Pipe,,1.219,balusters,1.219,0.025

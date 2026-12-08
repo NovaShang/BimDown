@@ -1,6 +1,6 @@
-id,number,mesh_file,material,function,thickness
-sl-2,,,concrete,floor,0.265
-sl-4,,,steel,floor,0.013
-sl-5,,,steel,floor,0.013
-sl-6,,,steel,floor,0.013
-sl-7,,,steel,floor,0.013
+﻿id,number,material,type_id,function,thickness
+sl-2,,,slt-hollow-core-plank-concrete-topping,floor,
+sl-4,,,slt-metal-sunscreen,floor,
+sl-5,,,slt-metal-sunscreen,floor,
+sl-6,,,slt-metal-sunscreen,floor,
+sl-7,,,slt-metal-sunscreen,floor,

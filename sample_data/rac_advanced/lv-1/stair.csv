@@ -1,6 +1,6 @@
-id,number,mesh_file,top_level_id,width,step_count
-st-1,,,lv-2,1.625,25
-st-2,,,lv-2,1.14,25
-st-3,,,lv-2,1.14,25
-st-4,,,lv-2,1.14,25
-st-5,,,lv-2,1.625,25
+﻿id,number,base_level_id,top_level_id,material,width,step_count,stair_type,multistory_top_level_id
+st-1,,lv-1,lv-2,concrete,1.625,13,straight,lv-3
+st-2,,lv-1,lv-2,concrete,1.14,13,half_turn,lv-3
+st-3,,lv-1,lv-2,concrete,1.14,13,half_turn,lv-3
+st-4,,lv-1,lv-2,concrete,1.14,13,half_turn,lv-3
+st-5,,lv-1,lv-2,concrete,1.625,13,straight,lv-3

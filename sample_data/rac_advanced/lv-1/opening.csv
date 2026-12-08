@@ -1,0 +1,4 @@
+﻿id,number,host_id,position,width,height,shape,base_offset,top_level_id,top_offset
+op-1,,w-16,11.794,16.113,3.55,rect,,,
+op-2,,,,,,,0.01,lv-3,
+op-3,,,,,,,0.01,lv-5,-0.005
