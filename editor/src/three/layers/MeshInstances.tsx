@@ -5,7 +5,7 @@ import { GLTFLoader, OBJLoader } from 'three-stdlib';
 import type { CanonicalElement } from '../../model/elements.ts';
 import { useSelectionState } from '../../state/EditorContext.tsx';
 import { useDataSource } from '../../utils/DataSourceContext.tsx';
-import { meshPlacement, worldMeshMatches, type MeshPlacement, type Vec3 } from '../utils/meshPlacement.ts';
+import { meshPlacement, planBounds, worldMeshMatches, type MeshPlacement, type Vec3 } from '../utils/meshPlacement.ts';
 import type { MeshIssueReason } from '../meshIssues.ts';
 import { applyHighlight, cloneWithOwnMaterials } from '../utils/meshMaterials.ts';
 
@@ -14,7 +14,8 @@ interface MeshInstancesProps {
   levelElevation: number;
   /** Project units per metre (GLBs are in metres). */
   unitsPerMetre?: number;
-  /** The GLB can't be used (failed to load, or not where the element is). */
+  /** The GLB can't be used (failed to load, or not where the element is); with
+   *  'misplaced' it is still drawn (the element has nothing else to show). */
   onFallback?: (sceneId: string, file: string, reason: MeshIssueReason) => void;
 }
 
@@ -91,7 +92,10 @@ function MeshElement({ el, placement, onFallback }: {
       min: [box.min.x * s, box.min.y * s, box.min.z * s],
       max: [box.max.x * s, box.max.y * s, box.max.z * s],
     }, s);
-    if (!ok) fail('mismatch');
+    if (ok) return;
+    // Nothing parametric to fall back to (a CSV-only row, not hosted): keep the GLB as it is, with a warning
+    if (!planBounds(el) && !el.hostId) fallbackRef.current?.(el.id, meshFile, 'misplaced');
+    else fail('mismatch');
   }, [placement, el, fail]);
 
   const isHighlighted = selectedIds.has(el.id) || hoveredId === el.id;
@@ -122,6 +126,7 @@ function MeshElement({ el, placement, onFallback }: {
  * the spec (three/utils/meshPlacement.ts). A GLB that can't be used is
  * reported through `onFallback`; the caller then draws the element's
  * parametric geometry instead (mesh rows get a placeholder at their origin).
+ * A misplaced GLB of an element with no geometry of its own stays ('misplaced').
  */
 export default function MeshInstances({ elements, levelElevation, unitsPerMetre = 1, onFallback }: MeshInstancesProps) {
   const items = useMemo(

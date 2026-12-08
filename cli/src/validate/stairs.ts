@@ -1,8 +1,8 @@
 /**
  * Stairs and railings (spec stair.yaml, railing.yaml): structural issues
  * (parts and railings hosted on a stair / slab, multi-storey top level above
- * the base) and stair-calculator warnings (riser, going, 2R+G, width,
- * landings level with their runs).
+ * the base) and warnings (stairs / railings with no geometry, riser, going,
+ * 2R+G, width, landings level with their runs).
  */
 import { join } from 'node:path';
 import { existsSync } from 'node:fs';
@@ -39,6 +39,10 @@ export function validateStairs(dir: string): StairFindings {
       const top = s.row.multistory_top_level_id;
       if (top && elevations.has(top) && d.dir !== 'global' && (elevations.get(top)! <= (elevations.get(d.dir) ?? 0) + 1e-6)) {
         issues.push(`${at}  multistory_top_level_id "${top}" must be a level above the stair's base level`);
+      }
+      // A mesh_file draws the stair from its GLB (checked by meshes.ts); a bare row draws nothing.
+      if (s.asm.runs.length === 0 && s.asm.landings.length === 0 && !s.row.mesh_file) {
+        warnings.push(`${at}  no geometry: a stair needs a LineString in stair.geojson (or stair_run rows hosted on it)`);
       }
       const calc = stairCalc(s.asm, upm, s.reps.map(r => r.scale));
       if (!calc) continue;

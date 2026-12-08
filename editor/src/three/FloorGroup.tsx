@@ -218,6 +218,7 @@ const RenderElements = memo(function RenderElements({ elements, levelId, levelEl
   const [meshFallbacks, setMeshFallbacks] = useState<ReadonlyMap<string, MeshIssueReason>>(new Map());
   const onMeshFallback = useMemo(() => (sceneId: string, file: string, reason: MeshIssueReason) => {
     reportMeshIssue(sceneId, file, reason);
+    if (reason === 'misplaced') return; // drawn as it is: the element has nothing else to show
     setMeshFallbacks(prev => new Map(prev).set(`${sceneId}|${file}`, reason));
   }, []);
 

@@ -17,6 +17,7 @@ const SHARED: [editor: string, cli: string][] = [
   ['editor/src/geometry/modelChecks.ts', 'cli/src/build/model-checks.ts'],
   ['editor/src/library/furnitureLibrary.ts', 'cli/src/furniture/library.ts'],
   ['editor/src/geometry/verticalSpan.ts', 'cli/src/vertical-span.ts'],
+  ['editor/src/three/utils/meshCheck.ts', 'cli/src/mesh-check.ts'],
 ]
 
 describe('code shared with the CLI', () => {

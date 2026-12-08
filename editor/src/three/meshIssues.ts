@@ -1,12 +1,13 @@
 /**
  * Mesh files the 3D view could not use (failed to load, or not where the
- * element is), reported by the 3D view and listed in the warnings panel while
+ * element is; 'misplaced': not where the element is, but drawn anyway since
+ * the element has no geometry of its own), reported by the 3D view and listed in the warnings panel while
  * the project still references them.
  */
 import type { ModelWarning } from '../warnings/modelWarnings.ts';
 import type { ProjectData } from '../types.ts';
 
-export type MeshIssueReason = 'load' | 'mismatch' | 'nofile';
+export type MeshIssueReason = 'load' | 'mismatch' | 'misplaced' | 'nofile';
 
 interface MeshIssue { levelId: string; id: string; file: string; reason: MeshIssueReason }
 
@@ -35,6 +36,10 @@ export function subscribeMeshIssues(l: () => void): () => void {
 
 export const meshIssuesVersion = () => version;
 
+const WARNING_TEXT: Record<MeshIssueReason, string> = {
+  load: 'warnings.meshLoad', mismatch: 'warnings.meshMismatch', misplaced: 'warnings.meshMisplaced', nofile: 'warnings.meshNoFile',
+};
+
 /** Warnings for the reported GLBs still referenced by `project` (same element, same file). */
 export function meshIssueWarnings(project: ProjectData | null): ModelWarning[] {
   if (!project) return [];
@@ -44,7 +49,7 @@ export function meshIssueWarnings(project: ProjectData | null): ModelWarning[] {
     if (!layers.some(l => l.csvRows.get(m.id)?.mesh_file === m.file)) continue;
     out.push({
       key: `mesh:${key}`, kind: 'mesh', levelId: m.levelId, ids: [m.id],
-      text: m.reason === 'load' ? 'warnings.meshLoad' : m.reason === 'nofile' ? 'warnings.meshNoFile' : 'warnings.meshMismatch',
+      text: WARNING_TEXT[m.reason],
       params: { id: m.id, file: m.file },
     });
   }

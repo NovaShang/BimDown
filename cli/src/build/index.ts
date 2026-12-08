@@ -14,6 +14,7 @@ import { numberWarnings } from './number-warnings.js';
 import { authoringHints } from './hints.js';
 import { curtainWallWarnings } from '../validate/curtain-wall.js';
 import { validateStairs } from '../validate/stairs.js';
+import { meshWarnings } from '../validate/meshes.js';
 
 export type { RoomIssue };
 
@@ -40,7 +41,7 @@ export function build(dir: string): BuildResult {
   const issues = [...resolveIssues, ...validate(dir)];
 
   // 2. Geometry warnings (connectivity, hosted bounds, overlap)
-  const warnings = [...validateGeometry(dir), ...typeWarnings(dir), ...groupWarningsForDir(dir), ...curtainWallWarnings(dir), ...validateStairs(dir).warnings, ...numberWarnings(dir)];
+  const warnings = [...validateGeometry(dir), ...typeWarnings(dir), ...groupWarningsForDir(dir), ...curtainWallWarnings(dir), ...validateStairs(dir).warnings, ...meshWarnings(dir), ...numberWarnings(dir)];
 
   // 2b. MEP connectivity (open ends, misplaced port refs, system mismatches);
   // a reference to a missing element or port is an error
