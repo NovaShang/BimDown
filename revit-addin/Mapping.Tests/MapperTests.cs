@@ -248,6 +248,53 @@ public class StairMapperTests
         Assert.Equal(["a", "c"], StairMapper.Order([c, a]).Select(r => r.Id));
     }
 
+    static StairFaceInput Rect(double x0, double x1, double y0, double y1, double z) =>
+        new([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z);
+
+    // A sketched U stair (rac_advanced, 3.8 m storey): 12 treads up -y, a landing, 12 treads up +y.
+    static List<StairFaceInput> UStair()
+    {
+        var faces = new List<StairFaceInput>();
+        for (var i = 0; i < 12; i++)
+        {
+            var z = 0.1462 * (i + 1);
+            faces.Add(Rect(53.78, 54.92, -18.72 - 0.3 * i, -18.39 - 0.3 * i, z));
+            faces.Add(Rect(53.78, 54.92, -18.40 - 0.3 * i, -18.39 - 0.3 * i, z - 0.044));   // nosing sliver
+        }
+        faces.Add(Rect(53.78, 56.32, -23.13, -21.97, 1.9));
+        faces.Add(Rect(53.73, 56.37, -23.18, -23.13, 2.0));                                // stringer top
+        for (var i = 0; i < 12; i++)
+            faces.Add(Rect(55.18, 56.32, -21.99 + 0.3 * i, -21.67 + 0.3 * i, 1.9 + 0.1462 * (i + 1)));
+        faces.Add(Rect(53.78, 54.92, -18.72, -18.39, 3.8 + 0.1462));                        // next storey
+        return faces;
+    }
+
+    [Fact]
+    public void SketchedStairRunsFromTreadFaces()
+    {
+        var (runs, landings) = StairMapper.FromFaces("s", UStair(), 0, 3.8);
+        Assert.Equal(2, runs.Count);
+        Assert.Single(landings);
+        Assert.Equal(1.9, landings[0].Z, 3);
+        Assert.Equal("half_turn", StairMapper.Classify(runs));
+        var (a, b) = (runs[0], runs[1]);
+        Assert.Equal(13, a.Risers);
+        Assert.Equal(1.14, a.Width, 2);
+        Assert.Equal(54.35, a.X0, 2);
+        Assert.Equal(-18.40, a.Y0, 1);
+        Assert.Equal(0, a.Z0, 2);
+        Assert.Equal(1.9, a.Z1, 2);
+        Assert.True(a.Y1 < a.Y0);
+        Assert.Equal(55.75, b.X0, 2);
+        Assert.Equal(1.9, b.Z0, 2);
+        Assert.Equal(3.8, b.Z1, 2);
+        Assert.True(b.Y1 > b.Y0);
+        // Outer railings of both runs are on the same side; the well railing on the other.
+        Assert.Equal("right", StairMapper.RailingSide(runs, 53.72, -20.0));
+        Assert.Equal("right", StairMapper.RailingSide(runs, 56.36, -20.0));
+        Assert.Equal("left", StairMapper.RailingSide(runs, 55.05, -20.0));
+    }
+
     [Fact]
     public void RailingSideLookingUp()
     {

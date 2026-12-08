@@ -475,8 +475,8 @@ public static class ArchitectureTableExporters
     // ─── Railings ────────────────────────────────────────────────────────
 
     /// <summary>
-    /// Railings: on a stair → host_id + side, no geometry (the path is derived
-    /// from the stair); on a floor → host_id + its path; otherwise the sketched
+    /// Railings: on a stair (by component or sketched) → host_id + side, no geometry
+    /// (the path is derived from the stair); on a floor → host_id + its path; otherwise the sketched
     /// path as a 3D LineString with every vertex. Railings of the repeated storeys
     /// of a multistory stair are generated from the exported one.
     /// </summary>
@@ -512,11 +512,25 @@ public static class ArchitectureTableExporters
             if (runs.Count > 0 && pts.Count > 0)
             {
                 var mid = pts[pts.Count / 2];
-                f["side"] = StairMapper.RailingSide(runs[0], M(mid.X), M(mid.Y));
+                f["side"] = StairMapper.RailingSide(runs, M(mid.X), M(mid.Y));
             }
             // Level of the stair, so the railing lands in the same directory.
             f["level_id"] = LevelUid(doc, stairs.get_Parameter(BuiltInParameter.STAIRS_BASE_LEVEL_PARAM)?.AsElementId());
             f["top_level_id"] = LevelUid(doc, stairs.get_Parameter(BuiltInParameter.STAIRS_TOP_LEVEL_PARAM)?.AsElementId());
+            return f;
+        }
+        if (host is not null && StairReader.IsLegacy(host))
+        {
+            // On a sketched stair: the path is a flat sketch at z 0, so derive it from the stair as well.
+            f["host_id"] = host.UniqueId;
+            var runs = StairReader.LegacyParts(host).Runs;
+            if (runs.Count > 0 && pts.Count > 0)
+            {
+                var mid = pts[pts.Count / 2];
+                f["side"] = StairMapper.RailingSide(runs, M(mid.X), M(mid.Y));
+            }
+            f["level_id"] = LevelUid(doc, host.get_Parameter(BuiltInParameter.STAIRS_BASE_LEVEL_PARAM)?.AsElementId());
+            f["top_level_id"] = LevelUid(doc, host.get_Parameter(BuiltInParameter.STAIRS_TOP_LEVEL_PARAM)?.AsElementId());
             return f;
         }
         if (host is Floor) f["host_id"] = host.UniqueId;
