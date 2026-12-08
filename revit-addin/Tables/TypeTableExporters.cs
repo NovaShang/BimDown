@@ -106,8 +106,21 @@ public static class TypeTableExporters
 
     public static ITableExporter RoofType() => new TypeTableExporter("roof_type", Layered,
         [BuiltInCategory.OST_Roofs],
-        t => t is RoofType rt ? LayeredRow(rt, rt.GetCompoundStructure(),
-            rt.get_Parameter(BuiltInParameter.ROOF_ATTR_DEFAULT_THICKNESS_PARAM)?.AsDouble() is { } th ? M(th) : null) : null);
+        t =>
+        {
+            if (t is not RoofType rt) return null;
+            var row = LayeredRow(rt, rt.GetCompoundStructure(),
+                rt.get_Parameter(BuiltInParameter.ROOF_ATTR_DEFAULT_THICKNESS_PARAM)?.AsDouble() is { } th ? M(th) : null);
+            // A type without layers needs a thickness (validate): sloped glazing has
+            // neither, so take the one its roofs report.
+            if (row.GetValueOrDefault("thickness") is null
+                && Layers(rt.Document, rt.GetCompoundStructure()).Count == 0
+                && new FilteredElementCollector(rt.Document).OfClass(typeof(RoofBase))
+                    .FirstOrDefault(r => r.GetTypeId() == rt.Id)?
+                    .get_Parameter(BuiltInParameter.ROOF_ATTR_THICKNESS_PARAM)?.AsDouble() is > 0 and var it)
+                row["thickness"] = Names.Num(M(it), 4);
+            return row;
+        });
 
     public static ITableExporter CeilingType() => new TypeTableExporter("ceiling_type", Layered,
         [BuiltInCategory.OST_Ceilings],
