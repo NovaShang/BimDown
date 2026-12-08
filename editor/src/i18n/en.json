@@ -59,6 +59,7 @@
   "warnings.kind.mesh": "3D mesh files",
   "warnings.meshLoad": "{{id}}: mesh {{file}} could not be loaded",
   "warnings.meshMismatch": "{{id}}: mesh {{file}} is not where the element is (old export?); showing the element's own geometry",
+  "warnings.meshMisplaced": "{{id}}: mesh {{file}} is not where the element is (old export?) and the element has no geometry of its own; shown as is, possibly misplaced",
   "warnings.meshNoFile": "{{id}} has no mesh file; shown as a placeholder",
   "warnings.kind.pile_edge": "Pile edge distance",
   "warnings.pileEdge": "Pile {{pile}} is {{dist}} m from the edge of cap {{cap}}; at least {{need}} m needed",
