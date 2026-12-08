@@ -7,6 +7,7 @@ import { TYPE_FILE_PATHS } from '../model/types/catalog.ts';
 import { VIEW_CSV_PATH } from '../views/sectionsIO.ts';
 import { parseLayer } from '../model/parse.ts';
 import { resolveHostedGeometry } from '../geometry/hosted.ts';
+import { globalHosts } from '../model/globalHosts.ts';
 import type { LineElement } from '../model/elements.ts';
 import { notifyUnderlayCsvChanged } from '../underlay/store.ts';
 import { UNDERLAY_CSV } from '../underlay/types.ts';
@@ -101,6 +102,7 @@ export function useLiveProject(model: string): void {
       const parsed = parseLayer(layer);
       // Resolve hosted elements (doors/windows) against current + incoming walls
       const wallMap = new Map<string, LineElement>();
+      for (const el of globalHosts(stateRef.current.project)) wallMap.set(el.id, el);
       for (const el of doc.elements.values()) {
         if (el.geometry === 'line' && isWall(el.tableName)) wallMap.set(el.id, el as LineElement);
       }

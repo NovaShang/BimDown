@@ -9,7 +9,7 @@ import { dirFiles } from '../utils/fs.js';
 import { projectUnits } from '../utils/units.js';
 import { collectBoundaryLines, roomNetArea, unitsPerMetre, type BoundaryLine } from './room-area.js';
 import type { Face, RoomIssue } from './room-faces.js';
-import { deriveLevelRooms, type ProjectFiles } from './project-rooms.js';
+import { deriveLevelRooms, globalIdsOnLevel, type ProjectFiles } from './project-rooms.js';
 
 export type { RoomIssue };
 
@@ -40,7 +40,7 @@ export function computeSpaceBoundaries(
 
   // space.geojson (with each room's net area at the wall faces)
   const lines = collectBoundaryLines(levelDir.path);
-  if (globalDir) lines.push(...collectBoundaryLines(globalDir));
+  if (globalDir) lines.push(...collectBoundaryLines(globalDir, globalIdsOnLevel(files, levelDir.name)));
   // Redundant rooms: every seed but the first in a shared area (area counted once).
   const redundant = new Set(rooms.roomIssues.filter((r) => r.kind === 'shared').flatMap((r) => r.spaceIds.slice(1)));
   writeSvg(levelDir.path, rooms.matched, lines, unitsPerMetre(projectUnits(root)), redundant);

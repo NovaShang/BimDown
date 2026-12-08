@@ -1,11 +1,12 @@
 import type { ComponentType, ReactNode } from 'react';
-import type { CanonicalElement } from '../model/elements.ts';
+import type { CanonicalElement, LineElement } from '../model/elements.ts';
 import type { DrawingField, LayerStyle, GeometryType, PlacementType } from '../model/tableRegistry.ts';
 import type { PropertyField } from './_propertyFields.ts';
 import type { Level, SystemDef } from '../types.ts';
 import type { TypeCatalog } from '../model/types/catalog.ts';
 import type { ToolHandler } from '../tools/types.ts';
 import type { CrossLevelIndex } from '../model/crossLevel.ts';
+import type { ForeignHostedIndex } from '../model/globalHosts.ts';
 
 // ─── Archetype ───────────────────────────────────────────────────────────────
 
@@ -73,6 +74,14 @@ export interface GeometryContext {
    *  attach to, shafts through slabs). Undefined when the caller has no
    *  project (single-level tests): same-level lookups only then. */
   crossLevel?: CrossLevelIndex;
+
+  /** Multi-storey walls / room separators of global/ standing on this level
+   *  (model/globalHosts.ts): they bound its rooms and host its doors. Raw ids. */
+  levelGlobals?: LineElement[];
+
+  /** Global-element contexts: the doors / windows / openings of the levels
+   *  hosted on a global wall (their base_offset measures from their level). */
+  foreignHostedOf?: ForeignHostedIndex;
 }
 
 // ─── Draw contexts ───────────────────────────────────────────────────────────

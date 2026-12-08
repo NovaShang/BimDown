@@ -43,7 +43,7 @@ fields:
     type: float
     default: 0
     storage: csv
-    description: Sill height of a wall opening above the host's base level, meters; for a shaft, its bottom above this level.
+    description: Sill height of a wall opening above its own level (the host's base level when the host is on that level), meters; for a shaft, its bottom above this level.
 
   - name: top_level_id
     type: reference

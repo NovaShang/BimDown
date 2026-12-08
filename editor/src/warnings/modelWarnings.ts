@@ -18,7 +18,7 @@ import { redundantRooms } from '../annotation/rooms.ts';
 import { assembleStair, hostRefOf, stairCalc, stairRepetitions, STAIR_LIMITS, type StairCheck } from '../geometry/stair.ts';
 import { STAIR_PART_TABLES } from '../model/stairElements.ts';
 import { checkDocument, externalMep } from '../mep/mepModel.ts';
-import { parseFloorLayers, parseLayer } from '../model/parse.ts';
+import { globalLinesOnLevel, parseLevelLayers } from '../model/globalHosts.ts';
 import { edgeDistance, pileEdgeMin } from '../model/foundationLayout.ts';
 import { foundationKind } from '../elements/foundation.tsx';
 
@@ -61,21 +61,26 @@ export function levelWarnings(
   const lv = level.id;
   const add = (kind: WarningKind, ids: string[], text: string, params: ModelWarning['params'] = {}, at?: Point) =>
     out.push({ key: `${kind}:${lv}:${ids.join(',')}${kind === 'stair' ? `:${text}` : ''}`, kind, levelId: lv, ids, text, params, at });
-  const ctx = buildGeometryContext({ level, allLevels: levels, allElements: elements as Map<string, CanonicalElement>, unitsPerMetre: upm });
+  const levelGlobals = (opts.global ?? []).filter((e): e is LineElement => e.geometry === 'line');
+  const ctx = buildGeometryContext({ level, allLevels: levels, allElements: elements as Map<string, CanonicalElement>, unitsPerMetre: upm, levelGlobals });
   const tol = 0.01 * upm;
   const elevations = new Map(levels.map(l => [l.id, l.elevation] as const));
 
   // Doors / windows / openings overlapping on one wall (and walls overlapping)
   const inserts: CheckInsert[] = [];
   const walls: CheckWall[] = [];
-  for (const el of elements.values()) {
+  // (the global walls standing on the level too: this level's doors in them, `global:` ids)
+  const localIds = new Set(elements.keys());
+  const globalWalls = levelGlobals.filter(g => !localIds.has(g.id)).map(g => ({ ...g, id: `global:${g.id}` }));
+  for (const el of [...elements.values(), ...globalWalls]) {
     if ((el.tableName !== 'wall' && el.tableName !== 'structure_wall') || el.geometry !== 'line') continue;
     const w = el as LineElement;
+    const hostId = w.id.startsWith('global:') ? w.id.slice(7) : w.id;
     for (const op of collectWallOpenings(w, ctx)) {
       if (op.hostedTable === 'curtain_wall') continue;
-      inserts.push({ id: op.hostedId, scope: lv, table: op.hostedTable, hostId: w.id, position: op.position, width: op.width, sill: op.sillHeight, height: op.height });
+      inserts.push({ id: op.hostedId, scope: lv, table: op.hostedTable, hostId, position: op.position, width: op.width, sill: op.sillHeight, height: op.height });
     }
-    if (w.arc) continue;
+    if (w.arc || w.id.startsWith('global:')) continue;
     const { height, baseOffset } = resolveHeight(w.attrs, level.elevation, elevations, 3 * upm);
     const z0 = level.elevation + baseOffset;
     walls.push({ id: w.id, scope: lv, table: w.tableName, a: w.start, b: w.end, thickness: w.strokeWidth, z0, z1: z0 + height });
@@ -92,7 +97,7 @@ export function levelWarnings(
   if (spaces.length > 0) {
     const bounds: LineElement[] = [];
     const tables = new Set<string>(BOUNDARY_TABLES);
-    for (const e of [...elements.values(), ...(opts.global ?? [])]) if (tables.has(e.tableName) && e.geometry === 'line') bounds.push(e as LineElement);
+    for (const e of [...elements.values(), ...levelGlobals]) if (tables.has(e.tableName) && e.geometry === 'line') bounds.push(e as LineElement);
     const redundant = redundantRooms(spaces, bounds);
     const graph = getSpaceFaceGraph(bounds);
     for (const s of spaces) {
@@ -155,9 +160,9 @@ export function levelWarnings(
 
 /** Parsed elements of a stored floor, cached on its layer list (re-parsed only when the floor changes). */
 const floorCache = new WeakMap<object, Map<string, CanonicalElement>>();
-function floorElements(layers: LayerData[]): Map<string, CanonicalElement> {
+function floorElements(project: ProjectData, layers: LayerData[]): Map<string, CanonicalElement> {
   let m = floorCache.get(layers);
-  if (!m) floorCache.set(layers, m = new Map(parseFloorLayers(layers).map(e => [e.id, e])));
+  if (!m) floorCache.set(layers, m = new Map(parseLevelLayers(project, layers).map(e => [e.id, e])));
   return m;
 }
 
@@ -167,17 +172,16 @@ const levelCache = new WeakMap<object, { project: ProjectData; upm: number; warn
 export function projectWarnings(
   project: ProjectData, upm: number, liveLevel?: string, live?: ReadonlyMap<string, CanonicalElement>,
 ): ModelWarning[] {
-  const global: CanonicalElement[] = [];
-  for (const gl of project.globalLayers) global.push(...parseLayer(gl));
   const out: ModelWarning[] = [];
   for (const level of [...project.levels].sort((a, b) => a.elevation - b.elevation)) {
     const isLive = level.id === liveLevel && !!live;
-    const els = isLive ? live! : floorElements(project.floors.get(level.id)?.layers ?? []);
+    const els = isLive ? live! : floorElements(project, project.floors.get(level.id)?.layers ?? []);
     if (els.size === 0) continue;
     // Stored floors don't change while another level is edited: reuse their warnings
     const hit = isLive ? undefined : levelCache.get(els);
     if (hit && hit.project === project && hit.upm === upm) { out.push(...hit.warnings); continue; }
-    const onLevel = global.filter(g => !g.attrs.base_level_id || g.attrs.base_level_id === level.id);
+    // Global walls standing on the level (vertical_span, as `bimdown build`)
+    const onLevel = globalLinesOnLevel(project, level.id);
     const warnings = levelWarnings(level, project.levels, els, upm, { global: onLevel, project });
     if (!isLive) levelCache.set(els, { project, upm, warnings });
     out.push(...warnings);
@@ -248,7 +252,7 @@ export function duplicateNumbers(project: ProjectData, liveLevel?: string, live?
   };
   for (const level of [...project.levels].sort((a, b) => a.elevation - b.elevation)) {
     const isLive = level.id === liveLevel && !!live;
-    scan(level.id, (isLive ? live! : floorElements(project.floors.get(level.id)?.layers ?? [])).values());
+    scan(level.id, (isLive ? live! : floorElements(project, project.floors.get(level.id)?.layers ?? [])).values());
   }
   const out: ModelWarning[] = [];
   for (const [k, holders] of seen) {

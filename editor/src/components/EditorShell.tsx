@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useTranslation } from 'react-i18next';
 import { useEditorState, useEditorDispatch, unsavedMutationKeys } from '../state/EditorContext.tsx';
 import { getProcessedLayers, getProcessedLayersFromDocument, getComputedViewBox, getLayerGroups, getSelectedElementData } from '../state/selectors.ts';
-import { parseFloorLayers } from '../model/parse.ts';
+import { parseLevelLayers } from '../model/globalHosts.ts';
 import { createDocument } from '../model/document.ts';
 import { persistDocument, persistLevels, persistGrids, persistGlobalLayer, persistTypes, stampSpatialZMarker, removeLevelFiles, restoreLevelFiles, persistSections, persistSheets, persistMetadataFields } from '../utils/persist.ts';
 import { groupByLayer, serializeToGeoJson } from '../model/serialize.ts';
@@ -206,7 +206,7 @@ export default function EditorShell({ paddingRight = 0 }: { paddingRight?: numbe
 
     if (!state.currentLevel) return;
     const floor = state.project?.floors.get(state.currentLevel);
-    const elements = floor ? parseFloorLayers(floor.layers) : [];
+    const elements = floor ? parseLevelLayers(state.project, floor.layers) : [];
     // Inject grid elements from global state
     const gridElements = gridsToElements(state.grids);
     const doc = createDocument(state.currentLevel, [...elements, ...gridElements]);
@@ -313,7 +313,7 @@ export default function EditorShell({ paddingRight = 0 }: { paddingRight?: numbe
         // The open level saves through its document; a removed level has no folder.
         if (!level || s.document?.levelId === levelId) continue;
         const floor = s.project?.floors.get(levelId);
-        const doc = createDocument(levelId, floor ? parseFloorLayers(floor.layers) : []);
+        const doc = createDocument(levelId, floor ? parseLevelLayers(s.project, floor.layers) : []);
         await persistDocument(doc, dsRef.current, keys, level.elevation, s.project?.types);
       }
     }).catch(err => console.error('Persist levels\' layers failed:', err));

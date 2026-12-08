@@ -55,6 +55,7 @@ All elements belong to a **base level** (their `base_level_id`).
 - **Level directory** (e.g. `1F/`, `2F/`): elements whose vertical extent stays within one level above their base.
 - **Global directory** (`global/`): elements that span **more than one level above** their base (multi-story walls, vertical pipe risers, etc.), plus `level.csv`, `grid.csv`, `view.csv`, the sheets and the annotations drawn on sections / elevations.
 - **Spatial elements** (beams, ramps, ducts, etc.) should be placed in the level directory they primarily belong to. Only truly cross-level instances go in `global/`.
+- A multi-storey element in `global/` **stands on** every level from its bottom (base level + `base_offset`) up to, not including, its top. A wall standing on a level bounds that level's rooms, and that level's doors / windows / wall openings may name it in `host_id` (they stay in the level directory; `base_offset` from their own level).
 
 Consequence: editing or rendering one level view requires loading at most **two directories** — the current level and `global/`.
 

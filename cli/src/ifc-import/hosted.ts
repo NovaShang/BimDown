@@ -104,9 +104,10 @@ export function convertHosted(ctx: ImportContext, id: number, table: 'door' | 'w
     ctx.note(`${host.id}: ${table} ${ctx.label(id) ?? id} reaches past the wall end; centred at ${r3(position)} m of ${r3(pr.length)} m`);
   }
   position = Math.max(0, Math.min(pr.length, position));
-  // The host's base level; level folders hold the opening next to its host.
+  // Level folders hold the opening next to its host; one in a multi-storey (global)
+  // wall goes on its own storey. base_offset is measured from the opening's level.
   const level = host.global ? level0 : host.level;
-  const baseOffset = bottom - ctx.elevation(host.level);
+  const baseOffset = bottom - ctx.elevation(level);
   const attrs: Record<string, AttrValue> = {
     number: table === 'opening' ? undefined : numberOf(ctx, id),
     host_id: host.id,

@@ -16,6 +16,7 @@ import type { GeometryContext } from '../elements/archetypes.ts';
 import '../elements/registerAll.ts';
 import { getElementModule } from '../elements/registry.ts';
 import { parseFloorLayers } from '../model/parse.ts';
+import { foreignHostedIndex, globalElementBase, globalLinesOnLevel, parseLevelLayers, type ForeignHostedIndex } from '../model/globalHosts.ts';
 import { buildGeometryContext } from '../adapters/svg/buildContext.ts';
 import { resolveHeight } from '../three/utils/elementTo3D.ts';
 import { roofGeometryFromSolution } from '../three/utils/roofGeometry.ts';
@@ -102,6 +103,9 @@ const RAMP_THICKNESS = 0.15;
 const LAYER_CATEGORY: Record<string, string> = {
   core: 'LoadBearing', substrate: 'Substrate', insulation: 'Insulation', air_gap: 'AirGap', membrane: 'Membrane', finish: 'Finish',
 };
+
+/** Global tables exported before every level (they host the levels' doors / windows). */
+const WALL_FIRST = new Set(['wall', 'structure_wall', 'curtain_wall']);
 
 /** Processing order: hosts before what they host, MEP after the building. */
 const TABLE_ORDER = [
@@ -355,10 +359,19 @@ class Exporter {
   run(): void {
     this.writeHeader();
     this.buildScopes();
-    // Products: hosts first (table order), each scope in turn.
+    // Products: hosts first (table order), each scope in turn. The walls of
+    // global/ go first: the levels' doors fill the voids they cut.
+    const global = this.scopes.find(s => s.id === '__global__');
+    const early = new Set<CanonicalElement>();
+    for (const el of global?.elements ?? []) {
+      if (!WALL_FIRST.has(el.tableName)) continue;
+      early.add(el);
+      this.exportElement(global!, el);
+    }
     for (const scope of this.scopes) {
       const byTable = new Map<string, CanonicalElement[]>();
       for (const el of scope.elements) {
+        if (early.has(el)) continue;
         let list = byTable.get(el.tableName);
         if (!list) byTable.set(el.tableName, list = []);
         list.push(el);
@@ -456,7 +469,13 @@ class Exporter {
     // Roofs walls attach to and shafts, across levels.
     this.crossLevel = buildCrossLevelIndex(project);
     const crossLevel = this.crossLevel;
-    const makeScope = (id: string, storey: Storey, elements: CanonicalElement[], baseElevation: (el: CanonicalElement) => number): Scope => {
+    const elevations = new Map(allLevels.map(l => [l.id, l.elevation] as const));
+    // Doors / windows of the levels hosted on the multi-storey walls of global/.
+    const foreignHostedOf = foreignHostedIndex(project);
+    const makeScope = (
+      id: string, storey: Storey, elements: CanonicalElement[], baseElevation: (el: CanonicalElement) => number,
+      extra: { levelGlobals?: LineElement[]; foreignHostedOf?: ForeignHostedIndex } = {},
+    ): Scope => {
       const allElements = new Map<string, CanonicalElement>();
       for (const el of elements) allElements.set(el.id, el);
       const ctxCache = new Map<number, GeometryContext>();
@@ -464,13 +483,14 @@ class Exporter {
         let c = ctxCache.get(elev);
         if (!c) {
           const level: Level = { ...storey.level, elevation: elev };
-          c = buildGeometryContext({ level, allLevels, allElements, mepSystems, types: project.types, unitsPerMetre: this.upm, crossLevel });
+          c = buildGeometryContext({ level, allLevels, allElements, mepSystems, types: project.types, unitsPerMetre: this.upm, crossLevel, ...extra });
           ctxCache.set(elev, c);
         }
         return c;
       };
+      // Room bounds: the level's lines and the global ones standing on it
       const boundaryLines: LineElement[] = [];
-      for (const el of elements) {
+      for (const el of [...elements, ...(extra.levelGlobals ?? [])]) {
         if ((BOUNDARY_TABLES as readonly string[]).includes(el.tableName) && el.geometry === 'line') boundaryLines.push(el as LineElement);
       }
       return {
@@ -491,17 +511,15 @@ class Exporter {
       const floor = project.floors.get(level.id);
       const storey = this.storeys.get(level.id)!;
       if (!floor) continue;
-      this.scopes.push(makeScope(level.id, storey, parseFloorLayers(floor.layers), () => level.elevation));
+      this.scopes.push(makeScope(level.id, storey, parseLevelLayers(project, floor.layers), () => level.elevation,
+        { levelGlobals: globalLinesOnLevel(project, level.id) }));
     }
     if (project.globalLayers.length > 0 && this.storeys.size > 0) {
       const lowest = [...this.storeys.values()].sort((a, b) => a.level.elevation - b.level.elevation)[0];
       // Global coordinates are absolute; non-spatial rows measure from their base level.
-      const baseOf = (el: CanonicalElement) =>
-        el.geometry === 'spatial_line' || MEP_SEGMENTS.has(el.tableName) || el.tableName === 'beam' || el.tableName === 'brace'
-          ? 0
-          : (el.attrs.base_level_id ? this.storeys.get(el.attrs.base_level_id)?.level.elevation ?? 0 : 0);
+      const baseOf = (el: CanonicalElement) => globalElementBase(el, elevations);
       this.scopes.push(makeScope('__global__', { ...lowest, level: { ...lowest.level, elevation: 0 } } as Storey,
-        parseFloorLayers(project.globalLayers), baseOf));
+        parseFloorLayers(project.globalLayers), baseOf, { foreignHostedOf }));
     }
   }
 
@@ -678,9 +696,12 @@ class Exporter {
         ...this.pt4('IfcOpeningElement', 'OPENING'));
       w.add('IfcRelVoidsElement', w.guid(this.relKey('voids')), w.ownerHistory, null, null, rec.handle, handle);
       // An embedded curtain wall may cut several walls: one void per host, keyed by both.
-      const key = op.hostedTable === 'curtain_wall' ? `${scope.id}/${op.hostedId}@${el.id}` : `${scope.id}/${op.hostedId}`;
+      // A level's door in a global wall: keyed by the door's level, where it is exported.
+      const opScope = op.levelId ?? scope.id;
+      const key = op.hostedTable === 'curtain_wall' ? `${scope.id}/${op.hostedId}@${el.id}` : `${opScope}/${op.hostedId}`;
       this.voids.set(key, { host: rec, op, frame, thickness: f.thickness, handle, placement });
-      const hosted = op.hostedTable === 'opening' ? scope.elements.find(e => e.id === op.hostedId && e.tableName === 'opening') : undefined;
+      const owner = op.levelId ? this.scopes.find(s => s.id === op.levelId) ?? scope : scope;
+      const hosted = op.hostedTable === 'opening' ? owner.elements.find(e => e.id === op.hostedId && e.tableName === 'opening') : undefined;
       if (hosted) this.bimdownPset({ ...rec, key: `${rec.key}#void:${op.hostedId}`, el: hosted, handle });
     }
   }
@@ -923,7 +944,8 @@ class Exporter {
     const rec = this.product({
       scope, el, type, geom: { frame, solids: solids.map(s => s.solid) }, styles,
       objectType: operation, tail, parent: v ? { placement: v.placement, frame: v.frame } : undefined,
-      storey: v?.host.storey,
+      // In a global wall: the door's own storey, not the wall's base one
+      storey: v ? (v.host.scopeId === scope.id ? v.host.storey : scope.storey) : undefined,
     });
     rec.external = (v?.host ?? this.findRec(scope, el.attrs.host_id || el.hostId || ''))?.external ?? false;
     if (v) w.add('IfcRelFillsElement', w.guid(this.relKey('fills')), w.ownerHistory, null, null, v.handle, rec.handle);
@@ -1345,7 +1367,9 @@ class Exporter {
     };
     edges.forEach((e, i) => {
       if (!e.wall) return;
-      const wallRec = this.rec(scope.id, e.wall.id);
+      // The level's own wall, else the global one standing on the level (ids are per level)
+      const own = this.rec(scope.id, e.wall.id);
+      const wallRec = own?.el === e.wall ? own : this.rec('__global__', e.wall.id) ?? own;
       if (!wallRec) return;
       const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y;
       const L = Math.hypot(dx, dy);

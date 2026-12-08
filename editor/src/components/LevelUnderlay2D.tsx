@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { useCoreEditorState } from '../state/EditorContext.tsx';
 import { SVGGeometryProvider, useGeometryContext } from '../adapters/svg/context.tsx';
-import { parseFloorLayers } from '../model/parse.ts';
+import { parseLevelLayers } from '../model/globalHosts.ts';
 import { getElementModule } from '../elements/registry.ts';
 import type { CanonicalElement } from '../model/elements.ts';
 import type { Level } from '../types.ts';
@@ -32,9 +32,9 @@ export default function LevelUnderlay2D() {
   const elements = useMemo(() => {
     if (!floor) return null;
     const map = new Map<string, CanonicalElement>();
-    for (const el of parseFloorLayers(floor.layers)) map.set(el.id, el);
+    for (const el of parseLevelLayers(state.project, floor.layers)) map.set(el.id, el);
     return map;
-  }, [floor]);
+  }, [floor, state.project]);
   if (!below || !elements || elements.size === 0) return null;
   return (
     <g className="level-underlay" pointerEvents="none" opacity={0.28} style={{ filter: 'grayscale(1)' }} data-underlay-level={below.id}>

@@ -6,6 +6,7 @@ import type { TypeCatalog } from '../../model/types/catalog.ts';
 import { buildGeometryContext } from './buildContext.ts';
 import { useCoreEditorState } from '../../state/EditorContext.tsx';
 import { crossLevelIndex } from '../../model/crossLevel.ts';
+import { globalLinesOnLevel } from '../../model/globalHosts.ts';
 
 const SVGGeometryCtx = createContext<GeometryContext | null>(null);
 
@@ -28,10 +29,12 @@ export function SVGGeometryProvider({ level, allLevels, allElements, mepSystems,
     () => crossLevelIndex(project, docElements && currentLevel ? { levelId: currentLevel, elements: docElements } : null),
     [project, docElements, currentLevel],
   );
+  // Multi-storey walls standing on this level: room bounds, hosts of its doors.
+  const levelGlobals = useMemo(() => (level ? globalLinesOnLevel(project, level.id) : undefined), [project, level]);
   const ctx = useMemo(() => {
     if (!level || !allElements) return null;
-    return buildGeometryContext({ level, allLevels, allElements, mepSystems, types, crossLevel });
-  }, [level, allLevels, allElements, mepSystems, types, crossLevel]);
+    return buildGeometryContext({ level, allLevels, allElements, mepSystems, types, crossLevel, levelGlobals });
+  }, [level, allLevels, allElements, mepSystems, types, crossLevel, levelGlobals]);
 
   return <SVGGeometryCtx.Provider value={ctx}>{children}</SVGGeometryCtx.Provider>;
 }

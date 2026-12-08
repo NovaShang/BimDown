@@ -5,6 +5,7 @@ import { emptyHistory, pushCommand, applyUndo, applyRedo, createCommand } from '
 import { getDefaultDrawingAttrs } from '../model/drawingSchema.ts';
 import { toElementId, toSelectionId } from '../model/ids.ts';
 import { resolveHostedGeometry, computeHostedPosition } from '../geometry/hosted.ts';
+import { globalHosts } from '../model/globalHosts.ts';
 import { arcLength } from '../geometry/arc.ts';
 import { resolveLineStrokeWidth } from '../utils/geometry.ts';
 import { isVerticalSpanTable, lineWidthAttrForTable, pointSizeAttrsForTable } from '../model/tableRegistry.ts';
@@ -730,7 +731,7 @@ function coreReducer(state: EditorState, action: EditorAction): EditorState {
           && (el.geometry === 'line' || el.geometry === 'spatial_line')
           && isLineHostedChild(el.tableName)
         ) {
-          const host = next.get(el.hostId) ?? state.document.elements.get(el.hostId);
+          const host = next.get(el.hostId) ?? state.document.elements.get(el.hostId) ?? globalHostOf(state, el.hostId);
           if (host && (host.geometry === 'line' || host.geometry === 'spatial_line')) {
             const ln = el as LineElement;
             const width = parseFloat(ln.attrs.width ?? '0.9') || 0.9;
@@ -1093,7 +1094,7 @@ function coreReducer(state: EditorState, action: EditorAction): EditorState {
 
       // Re-resolve hosted geometry when position, width, or host_id changes
       if (updated.hostId && updated.geometry === 'line' && ('position' in action.attrs || 'width' in action.attrs || 'host_id' in action.attrs)) {
-        const hostWall = state.document.elements.get(action.attrs.host_id ?? updated.hostId ?? '');
+        const hostWall = state.document.elements.get(action.attrs.host_id ?? updated.hostId ?? '') ?? globalHostOf(state, action.attrs.host_id ?? updated.hostId ?? '');
         if (hostWall && (hostWall.geometry === 'line' || hostWall.geometry === 'spatial_line')) {
           const pos = parseFloat(updated.attrs.position ?? '0.5');
           const width = parseFloat(updated.attrs.width ?? '0.9');
@@ -1214,7 +1215,7 @@ function coreReducer(state: EditorState, action: EditorAction): EditorState {
         && ('start' in action.changes || 'end' in action.changes)
         && isLineHostedChild(el.tableName)
       ) {
-        const host = state.document.elements.get(el.hostId);
+        const host = state.document.elements.get(el.hostId) ?? globalHostOf(state, el.hostId);
         if (host && (host.geometry === 'line' || host.geometry === 'spatial_line')) {
           const ln = resized as LineElement;
           const tA = computeHostedPosition(host as LineElement, ln.start);
@@ -1918,4 +1919,10 @@ function applyResize(el: CanonicalElement, changes: Partial<CanonicalElement>): 
         vertices: 'vertices' in changes ? (changes as Partial<PolygonElement>).vertices! : el.vertices,
       };
   }
+}
+
+/** A multi-storey wall of global/ a door of the open level names in host_id (not shadowed by a wall of the level). */
+function globalHostOf(state: EditorState, id: string): CanonicalElement | undefined {
+  if (!id) return undefined;
+  return globalHosts(state.project).find(w => w.id === id);
 }

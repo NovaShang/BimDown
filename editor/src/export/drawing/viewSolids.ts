@@ -20,6 +20,7 @@ import type { Level, ProjectData } from '../../types.ts';
 import type { GeometryContext } from '../../elements/archetypes.ts';
 import { getElementModule } from '../../elements/registry.ts';
 import { parseFloorLayers } from '../../model/parse.ts';
+import { foreignHostedIndex, globalElementBase, globalLinesOnLevel, parseLevelLayers } from '../../model/globalHosts.ts';
 import { buildGeometryContext } from '../../adapters/svg/buildContext.ts';
 import { roofGeometryFromSolution } from '../../three/utils/roofGeometry.ts';
 import { slopedSlabSolid } from '../ifc/slabSolid.ts';
@@ -563,7 +564,7 @@ export function collectViewParts(input: ViewModelInput): ViewPart[] {
     else {
       const floor = project.floors.get(level.id);
       if (!floor) continue;
-      elements = parseFloorLayers(floor.layers);
+      elements = parseLevelLayers(project, floor.layers);
     }
     scopes.push({ id: level.id, level, elements, baseOf: () => level.elevation });
   }
@@ -572,19 +573,23 @@ export function collectViewParts(input: ViewModelInput): ViewPart[] {
     const lowest = [...allLevels].sort((a, b) => a.elevation - b.elevation)[0];
     scopes.push({
       id: 'global', level: { ...lowest, elevation: 0 }, elements: parseFloorLayers(project.globalLayers),
-      baseOf: el => (el.geometry === 'spatial_line' || el.tableName === 'beam' || el.tableName === 'brace'
-        ? 0 : byId.get(el.attrs.base_level_id ?? '') ?? 0),
+      baseOf: el => globalElementBase(el, byId),
     });
   }
   // Roofs / slabs / shafts of every level: walls attached to a roof above, shafts through floors
   const crossLevel = buildCrossLevelIndex(project);
+  // Doors / windows of the levels cut into the multi-storey walls
+  const foreignHostedOf = foreignHostedIndex(project, input.live ? { levelId: input.live.levelId, elements: new Map([...input.live.elements].map(e => [e.id, e])) } : null);
   for (const scope of scopes) {
     const allElements = new Map(scope.elements.map(e => [e.id, e]));
     const ctxCache = new Map<number, GeometryContext>();
     const ctxAt = (elevation: number) => {
       let c = ctxCache.get(elevation);
       if (!c) {
-        c = buildGeometryContext({ level: { ...scope.level, elevation }, allLevels, allElements, mepSystems: project.mepSystems, types: project.types, unitsPerMetre: upm, crossLevel });
+        c = buildGeometryContext({
+          level: { ...scope.level, elevation }, allLevels, allElements, mepSystems: project.mepSystems, types: project.types, unitsPerMetre: upm, crossLevel,
+          ...(scope.id === 'global' ? { foreignHostedOf } : { levelGlobals: globalLinesOnLevel(project, scope.id) }),
+        });
         ctxCache.set(elevation, c);
       }
       return c;
