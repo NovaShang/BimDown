@@ -1,5 +1,5 @@
 import type { ProjectData } from '../types.ts';
-import { parseFloorLayers } from '../model/parse.ts';
+import { parseLevelLayers } from '../model/globalHosts.ts';
 import { elementTo3DParams } from '../three/utils/elementTo3D.ts';
 import type { BoxParams, ExtrudeParams } from '../three/utils/elementTo3D.ts';
 import { triggerDownload } from './download.ts';
@@ -76,7 +76,7 @@ export async function exportGltf(project: ProjectData, modelName: string): Promi
     const floor = project.floors.get(level.id);
     if (!floor) continue;
 
-    const elements = parseFloorLayers(floor.layers);
+    const elements = parseLevelLayers(project, floor.layers);
     const group = new Group();
     group.name = `Level: ${level.name || level.id}`;
 

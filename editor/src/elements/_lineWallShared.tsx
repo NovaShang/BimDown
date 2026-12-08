@@ -43,6 +43,9 @@ export interface WallOpening {
   /** False when the void misses the plan cut plane (an embedded curtain wall
    *  above or below it): the plan keeps the wall solid there. */
   planCut?: boolean;
+  /** Level of the hosted element when it is not the wall's own (a door of a
+   *  level in a multi-storey wall of global/). */
+  levelId?: string;
 }
 
 /** A draw-ready piece of a wall — one polygon plus the edges that should
@@ -286,7 +289,8 @@ export function buildLineWallFootprint(
 export function collectWallOpenings(el: LineElement, ctx: GeometryContext): WallOpening[] {
   const children = ctx.hostedOf(el.id);
   const embedded = embeddedCurtainWalls(el, ctx);
-  if (children.length === 0) return embedded;
+  const foreign = ctx.foreignHostedOf ? foreignOpenings(el, ctx) : [];
+  if (children.length === 0) return foreign.length ? [...embedded, ...foreign].sort((a, b) => a.position - b.position) : embedded;
   const dx = el.end.x - el.start.x;
   const dy = el.end.y - el.start.y;
   const wallLen = Math.sqrt(dx * dx + dy * dy);
@@ -326,8 +330,41 @@ export function collectWallOpenings(el: LineElement, ctx: GeometryContext): Wall
     const shape = (hosted.attrs.shape || 'rect') as 'rect' | 'round' | 'arch';
     result.push({ hostedId: hosted.id, hostedTable: tbl, position, width, height, sillHeight, shape });
   }
-  result.push(...embedded);
+  result.push(...embedded, ...foreign);
   return result.sort((a, b) => a.position - b.position);
+}
+
+/** Sill of a door / window / opening above its own level: base_offset, else 0.9 m for windows. */
+function hostedSill(attrs: Record<string, string>, table: string): number {
+  const raw = attrs.base_offset;
+  return raw !== undefined && raw !== '' ? (parseFloat(raw) || 0) : (table === 'window' ? 0.9 : 0);
+}
+
+/**
+ * Openings cut into a global (multi-storey) wall by the doors / windows /
+ * openings of the levels it stands on: at their position along the wall, from
+ * their level + base_offset (the sill is returned above the wall's base).
+ */
+function foreignOpenings(el: LineElement, ctx: GeometryContext): WallOpening[] {
+  const entries = ctx.foreignHostedOf!(el.id);
+  if (entries.length === 0) return [];
+  const wallBase = ctx.levelElevation + (parseFloat(el.attrs.base_offset || '0') || 0);
+  const out: WallOpening[] = [];
+  for (const { el: h, levelId, elevation } of entries) {
+    const tbl = h.tableName as 'door' | 'window' | 'opening';
+    const defaultH = tbl === 'window' ? 1.2 : 2.1;
+    const position = parseFloat(h.attrs.position || '');
+    if (!Number.isFinite(position)) continue;
+    out.push({
+      hostedId: h.id, hostedTable: tbl, levelId,
+      position,
+      width: parseFloat(h.attrs.width || '0.9') || 0.9,
+      height: parseFloat(h.attrs.height || `${defaultH}`) || defaultH,
+      sillHeight: elevation + hostedSill(h.attrs, tbl) - wallBase,
+      shape: (h.attrs.shape || 'rect') as 'rect' | 'round' | 'arch',
+    });
+  }
+  return out;
 }
 
 /** Plan cut plane height above the level (m), as the plan drawing. */

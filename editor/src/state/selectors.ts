@@ -2,7 +2,8 @@ import type { EditorState, ProcessedLayer, LayerGroup } from './editorTypes.ts';
 import type { LayerData, CsvRow } from '../types.ts';
 import { DISCIPLINE_TABLES, TABLE_TO_DISCIPLINE } from '../types.ts';
 import { groupByLayer } from '../model/serialize.ts';
-import { parseLayer, parseFloorLayers } from '../model/parse.ts';
+import { parseLayer } from '../model/parse.ts';
+import { parseLevelLayers } from '../model/globalHosts.ts';
 import { renderZIndexForTable } from '../model/tableRegistry.ts';
 import { computeBounds, type CanonicalElement, type Point } from '../model/elements.ts';
 import { gridsToElements } from '../utils/gridBridge.ts';
@@ -176,7 +177,7 @@ export function getContentBounds(state: EditorState): { x: number; y: number; w:
   // Fallback: floor layer elements, with hosted doors/windows resolved onto
   // their walls, plus the project grids (the document gets the same ones)
   const floor = getVisibleFloor(state);
-  return floor ? extentBounds([...parseFloorLayers(floor.layers), ...gridsToElements(state.grids ?? [])]) : null;
+  return floor ? extentBounds([...parseLevelLayers(state.project, floor.layers), ...gridsToElements(state.grids ?? [])]) : null;
 }
 
 export function getComputedViewBox(state: EditorState): { x: number; y: number; w: number; h: number } | null {

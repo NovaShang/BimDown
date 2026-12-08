@@ -25,7 +25,7 @@ export function validateGeometry(dir: string): string[] {
     ...layout.levelDirs,
   ];
 
-  // Collect all wall geometries (for hosted bounds checking)
+  // Collect all wall geometries (for hosted bounds checking), by `<dir>/<id>` (ids are per level)
   const wallGeometries = new Map<string, { length: number }>();
   for (const d of allDirs) {
     if (!existsSync(d.path)) continue;
@@ -41,7 +41,7 @@ export function validateGeometry(dir: string): string[] {
           const id = String(f.properties?.id ?? '');
           if (!id) continue;
           const lg = extractLineGeometry(f);
-          wallGeometries.set(id, { length: lg.length });
+          wallGeometries.set(`${d.name}/${id}`, { length: lg.length });
         }
       } catch { /* skip */ }
     }
@@ -242,7 +242,7 @@ function validateHostedBounds(
 
       if (!hostId || isNaN(position) || isNaN(width)) continue;
 
-      const wallGeo = wallGeometries.get(hostId);
+      const wallGeo = wallGeometries.get(`${levelDir.name}/${hostId}`) ?? wallGeometries.get(`global/${hostId}`);
       if (!wallGeo) continue; // host not found in SVG, reference validator handles this
 
       const halfWidth = width / 2;

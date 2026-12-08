@@ -17,7 +17,8 @@
  */
 import type { CanonicalElement, LineElement, SpatialLineElement, Point } from '../model/elements.ts';
 import type { Level, ProjectData } from '../types.ts';
-import { parseFloorLayers, parseLayer } from '../model/parse.ts';
+import { parseLayer } from '../model/parse.ts';
+import { parseLevelLayers } from '../model/globalHosts.ts';
 import { arcLength } from '../geometry/arc.ts';
 import { boundaryWalls, redundantRooms, roomPolygon, roomAreasOf, polygonArea, polygonPerimeter } from '../annotation/rooms.ts';
 import { isAnnotationTable } from '../annotation/model.ts';
@@ -69,7 +70,7 @@ export function collectLevels(project: ProjectData, liveLevel?: string, live?: M
   const levels = sorted.map(level => {
     const elements = level.id === liveLevel && live
       ? [...live.values()]
-      : parseFloorLayers(project.floors.get(level.id)?.layers ?? []);
+      : parseLevelLayers(project, project.floors.get(level.id)?.layers ?? []);
     return { level, elements: elements.filter(e => e.tableName !== 'grid' && !isAnnotationTable(e.tableName)) };
   });
   return { levels, global };

@@ -51,13 +51,18 @@ export function roomAreasOf(poly: Point[], walls: LineElement[]): RoomAreas {
   return roomAreas(poly, walls, metre());
 }
 
-/** The level's boundary lines, memoised per render pass. */
+/**
+ * The level's boundary lines, memoised per render pass: its own plus the
+ * global ones standing on it (ctx.levelGlobals; global elements in the map,
+ * `global:` ids, count only through that list).
+ */
 export function boundaryWallsFromCtx(ctx: GeometryContext): LineElement[] {
   return ctx.memo<LineElement[]>('space-boundary:walls', () => {
     const collected: LineElement[] = [];
     for (const table of BOUNDARY_TABLES) {
-      for (const e of ctx.elementsByTable(table)) if (e.geometry === 'line') collected.push(e as LineElement);
+      for (const e of ctx.elementsByTable(table)) if (e.geometry === 'line' && !e.id.startsWith('global:')) collected.push(e as LineElement);
     }
+    for (const e of ctx.levelGlobals ?? []) if (BOUNDARY.has(e.tableName)) collected.push(e);
     return collected;
   });
 }

@@ -2,7 +2,8 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseGeoJsonFile, extractLineGeometry } from '../utils/geojson.js';
 import { readCsv, writeCsv } from '../utils/csv.js';
-import { discoverLayout, listFiles } from '../utils/fs.js';
+import { dirFiles, discoverLayout, listFiles } from '../utils/fs.js';
+import { globalIdsOnLevel } from './project-rooms.js';
 import { GEOJSON_FILE_NAMES } from '../schema/registry.js';
 import { metersToProject, projectUnits } from '../utils/units.js';
 
@@ -18,6 +19,7 @@ interface WallGeo {
 }
 
 const HOSTED_TABLES = ['door', 'window', 'opening'];
+const HOST_TABLES = ['wall', 'structure_wall', 'curtain_wall'];
 
 /**
  * Pre-build step: resolve host_x/host_y to host_id + position.
@@ -31,6 +33,9 @@ export function resolveHostedCoords(dir: string): string[] {
   const units = projectUnits(dir);
   const tolerance = metersToProject(dir, TOLERANCE_M);
 
+  const files = dirFiles(dir);
+  const globalWalls = existsSync(layout.globalDir) ? readWalls(layout.globalDir) : [];
+
   const allDirs = [
     { name: 'global', path: layout.globalDir },
     ...layout.levelDirs,
@@ -38,30 +43,13 @@ export function resolveHostedCoords(dir: string): string[] {
 
   for (const d of allDirs) {
     if (!existsSync(d.path)) continue;
-    const files = listFiles(d.path);
+    const names = listFiles(d.path);
 
-    // Collect wall geometries for this level
-    const walls: WallGeo[] = [];
-    for (const table of ['wall', 'structure_wall', 'curtain_wall']) {
-      const geomName = GEOJSON_FILE_NAMES[table];
-      if (!geomName) continue;
-      const path = join(d.path, `${geomName}.geojson`);
-      if (!existsSync(path)) continue;
-      try {
-        const fc = parseGeoJsonFile(path);
-        for (const f of fc.features) {
-          if (f.geometry.type !== 'LineString') continue;
-          const id = String(f.properties?.id ?? '');
-          if (!id) continue;
-          const lg = extractLineGeometry(f);
-          walls.push({
-            id,
-            start_x: lg.start_x, start_y: lg.start_y,
-            end_x: lg.end_x, end_y: lg.end_y,
-            length: lg.length,
-          });
-        }
-      } catch { /* skip */ }
+    // This level's walls, then the multi-storey (global) walls standing on it
+    const walls = readWalls(d.path);
+    if (d.name !== 'global') {
+      const standing = globalIdsOnLevel(files, d.name, HOST_TABLES);
+      walls.push(...globalWalls.filter(w => !standing || standing.has(w.id)));
     }
 
     if (walls.length === 0) continue;
@@ -69,7 +57,7 @@ export function resolveHostedCoords(dir: string): string[] {
     // Process each hosted table
     for (const table of HOSTED_TABLES) {
       const csvPath = join(d.path, `${table}.csv`);
-      if (!files.includes(`${table}.csv`)) continue;
+      if (!names.includes(`${table}.csv`)) continue;
 
       const csv = readCsv(csvPath);
       const hasHostX = csv.headers.includes('host_x');
@@ -133,6 +121,33 @@ export function resolveHostedCoords(dir: string): string[] {
   }
 
   return issues;
+}
+
+/** Wall-like lines of one level (or global/) folder. */
+function readWalls(dirPath: string): WallGeo[] {
+  const walls: WallGeo[] = [];
+  for (const table of HOST_TABLES) {
+    const geomName = GEOJSON_FILE_NAMES[table];
+    if (!geomName) continue;
+    const path = join(dirPath, `${geomName}.geojson`);
+    if (!existsSync(path)) continue;
+    try {
+      const fc = parseGeoJsonFile(path);
+      for (const f of fc.features) {
+        if (f.geometry.type !== 'LineString') continue;
+        const id = String(f.properties?.id ?? '');
+        if (!id) continue;
+        const lg = extractLineGeometry(f);
+        walls.push({
+          id,
+          start_x: lg.start_x, start_y: lg.start_y,
+          end_x: lg.end_x, end_y: lg.end_y,
+          length: lg.length,
+        });
+      }
+    } catch { /* skip */ }
+  }
+  return walls;
 }
 
 function findNearestWall(

@@ -10,7 +10,7 @@ fields:
     type: float
     default: 0
     storage: csv
-    description: Sill/base height — vertical offset of the opening bottom from the host's base level, meters. Windows default to a 0.9m sill in viewers when unset.
+    description: Sill/base height — vertical offset of the opening bottom from the element's own level (its directory; the host's base level when the host is on that level), meters. A door of lv-2 in a multi-storey wall of global/ measures from lv-2. Windows default to a 0.9m sill in viewers when unset.
 
   - name: host_id
     type: reference

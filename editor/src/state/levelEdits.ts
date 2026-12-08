@@ -20,7 +20,7 @@ import type { EditorState } from './editorTypes.ts';
 import type { CanonicalElement } from '../model/elements.ts';
 import type { FloorData, LayerData, Level } from '../types.ts';
 import type { EditCommand } from '../model/history.ts';
-import { parseFloorLayers } from '../model/parse.ts';
+import { parseLevelLayers } from '../model/globalHosts.ts';
 import { groupByLayer, serializeToGeoJson } from '../model/serialize.ts';
 import { addNumbers, cloneElements, expandCopySet, levelNumberBase, retargetLevelAttrs, RENUMBER_TABLES, type NumberPool } from '../model/copySet.ts';
 import type { ProjectData } from '../types.ts';
@@ -61,7 +61,7 @@ export function levelElements(state: EditorState, levelId: string): Map<string, 
   }
   const floor = state.project?.floors.get(levelId);
   const m = new Map<string, CanonicalElement>();
-  if (floor) for (const el of parseFloorLayers(floor.layers)) m.set(el.id, el);
+  if (floor) for (const el of parseLevelLayers(state.project, floor.layers)) m.set(el.id, el);
   return m;
 }
 
@@ -158,7 +158,7 @@ export function applyLevelPatches(state: EditorState, patches: LevelPatches, lev
     const levelName = nextLevels.find(l => l.id === levelId)?.name || levelId;
     const floor = project.floors.get(levelId) ?? { levelId, levelName, layers: [] };
     const elements = new Map<string, CanonicalElement>();
-    for (const el of parseFloorLayers(floor.layers)) elements.set(el.id, el);
+    for (const el of parseLevelLayers(project, floor.layers)) elements.set(el.id, el);
     const keys = new Set<string>();
     for (const [id, el] of patch) {
       const old = elements.get(id);

@@ -3,9 +3,10 @@ import { Group } from 'three';
 import { createPortal } from '@react-three/fiber';
 import { useEditorState, useSelectionState } from '../state/EditorContext.tsx';
 import { isElementVisibleInView } from '../state/selectors.ts';
-import type { CanonicalElement } from '../model/elements.ts';
+import type { CanonicalElement, LineElement } from '../model/elements.ts';
 import type { Level } from '../types.ts';
 import { parseFloorLayers } from '../model/parse.ts';
+import { foreignHostedIndex, globalElementBase, globalLinesOnLevel, parseLevelLayers, type ForeignHostedIndex } from '../model/globalHosts.ts';
 import MeshInstances from './layers/MeshInstances.tsx';
 import { reportMeshIssue, type MeshIssueReason } from './meshIssues.ts';
 import { getProjectUnits, unitsPerMetreOf } from '../utils/units.ts';
@@ -91,7 +92,7 @@ function useAllFloorsElements(allFloors: boolean): FloorRenderData[] {
       } else {
         const floor = project.floors.get(levelId);
         if (!floor) continue;
-        data = floorData(levelId, elevation, floor, () => parseFloorLayers(floor.layers));
+        data = floorData(levelId, elevation, floor, () => parseLevelLayers(project, floor.layers));
       }
       if (data) result.push(data);
     }
@@ -146,6 +147,11 @@ export default function FloorGroup({ allFloors: forceAll = false }: { allFloors?
     [project, liveElements, currentLevel],
   );
   const types = project?.types;
+  // Doors / windows of the levels cut into the multi-storey walls of global/.
+  const foreignHosted = useMemo(
+    () => foreignHostedIndex(project, liveElements && currentLevel ? { levelId: currentLevel, elements: liveElements } : null),
+    [project, liveElements, currentLevel],
+  );
 
   // Keyed on content, so a new floors array with the same elevations keeps
   // every floor's geometry context (and its batch) intact.
@@ -178,6 +184,8 @@ export default function FloorGroup({ allFloors: forceAll = false }: { allFloors?
               crossLevel={crossLevel}
               unitsPerMetre={unitsPerMetre}
               meshLevels={levelId === '__global__' ? visibleLevels : undefined}
+              levelGlobals={levelId === '__global__' ? undefined : globalLinesOnLevel(project, levelId)}
+              foreignHostedOf={levelId === '__global__' ? foreignHosted : undefined}
             />
           </group>
         );
@@ -186,7 +194,7 @@ export default function FloorGroup({ allFloors: forceAll = false }: { allFloors?
   );
 }
 
-const RenderElements = memo(function RenderElements({ elements, levelId, levelElevation, levelElevations, mepSystems, types, crossLevel, unitsPerMetre, meshLevels }: {
+const RenderElements = memo(function RenderElements({ elements, levelId, levelElevation, levelElevations, mepSystems, types, crossLevel, unitsPerMetre, meshLevels, levelGlobals, foreignHostedOf }: {
   elements: CanonicalElement[];
   levelId: string;
   levelElevation: number;
@@ -197,6 +205,10 @@ const RenderElements = memo(function RenderElements({ elements, levelId, levelEl
   unitsPerMetre: number;
   /** Global layer: levels shown in 3D; a mesh row tagged with another level is hidden like that level's elements. */
   meshLevels?: Set<string>;
+  /** Level floors: the global walls standing on the level (room bounds, door hosts). */
+  levelGlobals?: LineElement[];
+  /** Global layer: level doors / windows hosted on its walls. */
+  foreignHostedOf?: ForeignHostedIndex;
 }) {
   const allElements = useMemo(() => {
     const map = new Map<string, CanonicalElement>();
@@ -205,13 +217,26 @@ const RenderElements = memo(function RenderElements({ elements, levelId, levelEl
   }, [elements]);
 
   // Geometry context, built once per floor render pass.
-  const v2Ctx = useMemo(() => {
-    const level: Level = { id: levelId, number: '', name: '', elevation: levelElevation };
+  // Global elements measure from their own base level (globalElementBase): one context per base.
+  const ctxAt = useMemo(() => {
     const allLevels: Level[] = Array.from(levelElevations.entries()).map(
       ([id, elevation]) => ({ id, number: '', name: '', elevation }),
     );
-    return buildGeometryContext({ level, allLevels, allElements, mepSystems, types, crossLevel });
-  }, [levelId, levelElevation, levelElevations, allElements, mepSystems, types, crossLevel]);
+    const byElevation = new Map<number, GeometryContext>();
+    return (elevation: number) => {
+      let c = byElevation.get(elevation);
+      if (!c) {
+        const level: Level = { id: levelId, number: '', name: '', elevation };
+        c = buildGeometryContext({ level, allLevels, allElements, mepSystems, types, crossLevel, levelGlobals, foreignHostedOf });
+        byElevation.set(elevation, c);
+      }
+      return c;
+    };
+  }, [levelId, levelElevations, allElements, mepSystems, types, crossLevel, levelGlobals, foreignHostedOf]);
+  const v2Ctx = useMemo(() => ctxAt(levelElevation), [ctxAt, levelElevation]);
+  const ctxOf = useMemo(() => (levelId === '__global__'
+    ? (el: CanonicalElement) => ctxAt(globalElementBase(el, levelElevations))
+    : () => v2Ctx), [levelId, ctxAt, v2Ctx, levelElevations]);
 
   // GLBs that couldn't be used (scene id|file → reason): those elements fall
   // back to their parametric geometry. Listed in the warnings panel (meshIssues.ts).
@@ -256,11 +281,11 @@ const RenderElements = memo(function RenderElements({ elements, levelId, levelEl
     <>
       {createPortal(
         // tableName in the key: an id shared by two tables (a duplicate-id warning) still renders both
-        v2Elements.map(el => <ElementNode3D key={`${el.tableName}:${el.id}`} element={el} ctx={v2Ctx} />),
+        v2Elements.map(el => <ElementNode3D key={`${el.tableName}:${el.id}`} element={el} ctx={ctxOf(el)} />),
         source,
       )}
       <group ref={batchRef} />
-      <FloorHighlights elements={v2Elements} ctx={v2Ctx} />
+      <FloorHighlights elements={v2Elements} ctxOf={ctxOf} />
       {meshElements.length > 0 && (
         <Suspense fallback={null}>
           <MeshInstances elements={meshElements} levelElevation={levelElevation}
@@ -272,7 +297,7 @@ const RenderElements = memo(function RenderElements({ elements, levelId, levelEl
 });
 
 /** Selected / hovered elements of one floor, drawn over the batched meshes. */
-function FloorHighlights({ elements, ctx }: { elements: CanonicalElement[]; ctx: GeometryContext }) {
+function FloorHighlights({ elements, ctxOf }: { elements: CanonicalElement[]; ctxOf: (el: CanonicalElement) => GeometryContext }) {
   const { selectedIds, hoveredId } = useSelectionState();
   const byId = useMemo(() => new Map(elements.map(el => [el.id, el])), [elements]);
   const ids: string[] = [];
@@ -282,7 +307,7 @@ function FloorHighlights({ elements, ctx }: { elements: CanonicalElement[]; ctx:
   return (
     <group>
       {ids.map(id => (
-        <ElementHighlight3D key={id} element={byId.get(id)!} ctx={ctx}
+        <ElementHighlight3D key={id} element={byId.get(id)!} ctx={ctxOf(byId.get(id)!)}
           selected={selectedIds.has(id)} hovered={hoveredId === id} />
       ))}
     </group>

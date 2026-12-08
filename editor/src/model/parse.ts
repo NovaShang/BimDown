@@ -407,9 +407,11 @@ export function parsePoints(pointsStr: string): Point[] {
 
 /**
  * Parse all layers of a floor into CanonicalElement[].
- * Second pass: resolve hosted element geometry from host walls.
+ * Second pass: resolve hosted element geometry from host walls — the floor's
+ * own, then `fallbackHosts` (the multi-storey walls of global/, see
+ * model/globalHosts.ts).
  */
-export function parseFloorLayers(layers: LayerData[]): CanonicalElement[] {
+export function parseFloorLayers(layers: LayerData[], fallbackHosts?: Iterable<CanonicalElement>): CanonicalElement[] {
   const elements: CanonicalElement[] = [];
   for (const layer of layers) {
     elements.push(...parseLayer(layer));
@@ -422,12 +424,20 @@ export function parseFloorLayers(layers: LayerData[]): CanonicalElement[] {
     }
   }
 
+  let fallbackMap: Map<string, LineElement> | null = null;
+  const fallback = () => {
+    if (!fallbackMap) {
+      fallbackMap = new Map();
+      for (const el of fallbackHosts ?? []) if (el.geometry === 'line' && !fallbackMap.has(el.id)) fallbackMap.set(el.id, el as LineElement);
+    }
+    return fallbackMap;
+  };
   for (const el of elements) {
     if (el.geometry !== 'line') continue;
     const line = el as LineElement;
     if (!line.hostId) continue;
 
-    const hostWall = wallMap.get(line.hostId);
+    const hostWall = wallMap.get(line.hostId) ?? fallback().get(line.hostId);
     if (!hostWall) continue;
 
     const position = line.locationParam ?? 0.5;

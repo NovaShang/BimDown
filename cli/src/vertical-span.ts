@@ -9,7 +9,7 @@
  * Shared with the editor (editor/src/geometry/verticalSpan.ts): keep it import-free.
  */
 
-type SpanAttrs = { top_level_id?: string; top_offset?: string | number; base_offset?: string | number; height?: string | number };
+type SpanAttrs = { base_level_id?: string; top_level_id?: string; top_offset?: string | number; base_offset?: string | number; height?: string | number };
 
 const num = (v: string | number | undefined): number => {
   const n = typeof v === 'number' ? v : parseFloat(v ?? '');
@@ -45,4 +45,36 @@ export function verticalSpan(
   if (top !== undefined) return { height: Math.max(top - (baseLevelElevation + baseOffset), 0.01), baseOffset, resolved: true };
   const h = num(attrs.height);
   return { height: h > 0 ? h : fallbackHeight, baseOffset, resolved: false };
+}
+
+/**
+ * Elevation of the base level of an element in global/: its base_level_id, else the
+ * lowest level (the spec requires base_level_id there; `bimdown query` hydrates a blank
+ * one the same way). Undefined when there are no levels.
+ */
+export function globalBaseElevation(attrs: SpanAttrs, levelElevations: Map<string, number>): number | undefined {
+  const explicit = attrs.base_level_id ? levelElevations.get(attrs.base_level_id) : undefined;
+  if (explicit !== undefined) return explicit;
+  let lowest: number | undefined;
+  for (const e of levelElevations.values()) if (lowest === undefined || e < lowest) lowest = e;
+  return lowest;
+}
+
+/**
+ * Does a multi-storey (global/) element stand on the level at `levelElevation`:
+ * bottom (base level + base_offset) at or below the level, top above it? A wall
+ * ending at a level's floor doesn't divide that level's rooms or host its doors.
+ * Without levels it counts everywhere. `tolerance` in project units.
+ */
+export function standsOnLevel(
+  attrs: SpanAttrs,
+  levelElevation: number,
+  levelElevations: Map<string, number>,
+  tolerance = 1e-6,
+): boolean {
+  const base = globalBaseElevation(attrs, levelElevations);
+  if (base === undefined) return true;
+  const bottom = base + num(attrs.base_offset);
+  const top = spanTop(attrs, base, levelElevations) ?? Infinity;
+  return bottom <= levelElevation + tolerance && top > levelElevation + tolerance;
 }

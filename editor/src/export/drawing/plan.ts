@@ -14,6 +14,7 @@
 import '../../elements/registerAll.ts';
 import type { ProjectData, GridData, Level, ProjectUnit } from '../../types.ts';
 import type { CanonicalElement, LineElement, Point, PolygonElement } from '../../model/elements.ts';
+import { parseLevelLayers, globalLinesOnLevel } from '../../model/globalHosts.ts';
 import { parseFloorLayers, parseLayer } from '../../model/parse.ts';
 import { getElementModule } from '../../elements/registry.ts';
 import type { GeometryContext } from '../../elements/archetypes.ts';
@@ -111,7 +112,7 @@ export function collectPlan(input: PlanInput): PlanSource | null {
   const level = project.levels.find(l => l.id === input.levelId);
   if (!level) return null;
   const floor = project.floors.get(level.id);
-  const elements: CanonicalElement[] = floor ? parseFloorLayers(floor.layers) : [];
+  const elements: CanonicalElement[] = floor ? parseLevelLayers(project, floor.layers) : [];
   for (const gl of project.globalLayers) {
     for (const el of parseLayer(gl)) elements.push({ ...el, id: `global:${el.id}` });
   }
@@ -123,6 +124,7 @@ export function collectPlan(input: PlanInput): PlanSource | null {
     level, allLevels: project.levels, allElements: byId, mepSystems: project.mepSystems, types: project.types,
     unitsPerMetre: unitsPerMetre(getProjectUnits({ project })),
     crossLevel: buildCrossLevelIndex(project),
+    levelGlobals: globalLinesOnLevel(project, level.id),
   });
   const factsCache = new Map<string, unknown>();
   const entries: Entry[] = [];

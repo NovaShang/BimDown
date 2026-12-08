@@ -45,7 +45,7 @@
   2. `powershell -Command "Stop-Process -Id <parent_PID> -Force"`
 
 ## Sample Data
-- `sample_data/rac_advanced/` is the reference CSV/GeoJSON dataset exported from Revit (5 levels, includes doors/windows hosted on global curtain walls — exercises the renderer's global-wall lookup and hydrate's height fallback). Repaired by `scripts/fix-rac-advanced.mjs`; keep `bimdown validate` at 0 issues
+- `sample_data/rac_advanced/` is the reference CSV/GeoJSON dataset exported from Revit (5 levels, includes doors/windows hosted on global walls / curtain walls without base_level_id — exercises global hosts (editor `model/globalHosts.ts`, CLI `standsOnLevel` in vertical-span.ts) and hydrate's lowest-level base fallback). Repaired by `scripts/fix-rac-advanced.mjs`; keep `bimdown validate` at 0 issues
 - Source Revit projects: `SourceRevitModels/*.rvt` (gitignored)
 
 ## Git Commits

@@ -22,6 +22,7 @@ import { typeOfElement, type TypeCatalog } from '../model/types/catalog.ts';
 import { foundationKind } from '../elements/foundation.tsx';
 import { curtainDoors, curtainGrid } from '../elements/curtainWallLayout.ts';
 import { unitsPerMetreOf } from '../utils/units.ts';
+import { globalLinesOnLevel } from '../model/globalHosts.ts';
 
 export type ColumnKind = 'text' | 'length' | 'area' | 'volume' | 'count' | 'weight';
 
@@ -239,6 +240,8 @@ function rowValues(el: CanonicalElement, level: Level, q: ElementQuantities, uni
 interface LevelRoom { label: string; poly: { x: number; y: number }[] }
 
 /** The level's rooms with their outline (smallest first, so a nested room wins). */
+const GLOBAL_LINES = new Set(['wall', 'structure_wall', 'curtain_wall', 'room_separator']);
+
 function levelRooms(elements: CanonicalElement[], context: CanonicalElement[]): LevelRoom[] {
   const walls = boundaryWalls(context);
   const out: (LevelRoom & { area: number })[] = [];
@@ -277,6 +280,7 @@ export function scheduleRows(
   lang: DrawingLang = drawingLang(),
 ): ScheduleRow[] {
   const { levels, global } = collectLevels(project, liveLevel, live);
+  const globalById = new Map(global.map(g => [g.id, g] as const));
   const allLevels = levels.map(l => l.level);
   const tables = new Set(cat.tables);
   const rows: ScheduleRow[] = [];
@@ -303,7 +307,9 @@ export function scheduleRows(
     try { return getElementModule(el.tableName)?.geometry(el, ctx) ?? undefined; } catch { return undefined; }
   };
   for (const { level, elements } of levels) {
-    const context = [...elements, ...global];
+    // Global walls / separators count where they stand (room bounds, door hosts)
+    const standing = new Set<CanonicalElement>(globalLinesOnLevel(project, level.id).map(g => globalById.get(g.id)!).filter(Boolean));
+    const context = [...elements, ...global.filter(g => !GLOBAL_LINES.has(g.tableName) || g.geometry !== 'line' || standing.has(g))];
     for (const el of elements) {
       if (!tables.has(el.tableName)) continue;
       const q = elementQuantities(el, level, allLevels, context, upm, factsOf(el, level, context));

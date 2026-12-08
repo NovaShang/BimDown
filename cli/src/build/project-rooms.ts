@@ -13,6 +13,7 @@ import {
   type Position,
 } from '../utils/geojson-core.js';
 import { UNIT_TO_M, unitsOfMetadata } from '../utils/units-core.js';
+import { standsOnLevel } from '../vertical-span.js';
 import { TOLERANCE, deriveRooms, type DerivedRooms, type Segment } from './room-faces.js';
 
 /** A project's text files by project-relative path ('lv-1/wall.geojson'). */
@@ -191,37 +192,32 @@ function dist(a: Point, b: Point): number {
 // ─── Rooms ───────────────────────────────────────────────────────────────────
 
 /**
- * Ids of global boundary elements standing on `level`: base at or below
- * the level, top above it (a multi-storey wall ending at a level's floor
- * doesn't divide that level's rooms). Null when the levels are unknown (all
- * global elements count, as before).
+ * Ids of global boundary elements standing on `level` (vertical-span.ts
+ * standsOnLevel: base at or below the level, top above it; a multi-storey
+ * wall ending at a level's floor doesn't divide that level's rooms). Null
+ * when the levels are unknown (all global elements count).
  */
-function globalIdsOnLevel(files: ProjectFiles, level: string): Set<string> | null {
+export function globalIdsOnLevel(files: ProjectFiles, level: string, tables: readonly string[] = BOUNDARY_TABLES): Set<string> | null {
   const levelCsv = files.read('global/level.csv');
   if (levelCsv === undefined) return null;
-  const levels = parseCsvText(levelCsv).rows
-    .map((r) => ({ id: r.id, elevation: parseFloat(r.elevation ?? '') }))
-    .filter((l) => !isNaN(l.elevation))
-    .sort((a, b) => a.elevation - b.elevation);
-  const here = levels.find((l) => l.id === level)?.elevation;
+  const elev = new Map<string, number>();
+  for (const r of parseCsvText(levelCsv).rows) {
+    const e = parseFloat(r.elevation ?? '');
+    if (r.id && !isNaN(e)) elev.set(r.id, e);
+  }
+  const here = elev.get(level);
   if (here === undefined) return null;
-  const elev = new Map(levels.map((l) => [l.id, l.elevation]));
   const ids = new Set<string>();
-  for (const table of BOUNDARY_TABLES) {
+  for (const table of tables) {
     const csv = files.read(`global/${table}.csv`);
     const fc = readFc(files, `global/${table}.geojson`);
     if (csv === undefined || !fc) continue;
     const props = new Map<string, Record<string, unknown>>();
     for (const f of fc.features) props.set(String(f.properties?.id ?? ''), (f.properties ?? {}) as Record<string, unknown>);
     for (const row of parseCsvText(csv).rows) {
-      const base = elev.get(row.base_level_id ?? '');
-      if (base === undefined) { ids.add(row.id); continue; }
       const p = props.get(row.id) ?? {};
-      const above = levels.find((l) => l.elevation > base + 1e-6);
-      const topLevel = elev.get(row.top_level_id ?? '') ?? above?.elevation;
-      const bottom = base + (Number(p.base_offset) || 0);
-      const top = topLevel === undefined ? Infinity : topLevel + (Number(p.top_offset) || 0);
-      if (bottom <= here + TOLERANCE && top > here + TOLERANCE) ids.add(row.id);
+      const attrs = { ...row, base_offset: row.base_offset || (p.base_offset as number | undefined), top_offset: row.top_offset || (p.top_offset as number | undefined) };
+      if (standsOnLevel(attrs, here, elev, TOLERANCE)) ids.add(row.id);
     }
   }
   return ids;

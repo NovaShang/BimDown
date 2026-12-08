@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useEditorState, useEditorDispatch } from '../state/EditorContext.tsx';
 import type { EditorState } from '../state/editorTypes.ts';
 import { elementBounds } from '../schedule/quantities.ts';
-import { parseFloorLayers } from '../model/parse.ts';
+import { parseLevelLayers } from '../model/globalHosts.ts';
 import type { CanonicalElement } from '../model/elements.ts';
 import { metre } from '../annotation/geometry.ts';
 import { projectWarnings, type ModelWarning, type WarningKind } from '../warnings/modelWarnings.ts';
@@ -189,7 +189,7 @@ export default function WarningsPanel({ warnings, onClose }: { warnings: ModelWa
         if (pending.current !== w) return;
         pending.current = null;
         const floor = state.project?.floors.get(w.levelId);
-        if (floor) zoomTo(w, new Map(parseFloorLayers(floor.layers).map(e => [e.id, e])));
+        if (floor) zoomTo(w, new Map(parseLevelLayers(state.project, floor.layers).map(e => [e.id, e])));
       }, 120);
       return;
     }

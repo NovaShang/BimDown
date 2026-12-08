@@ -15,8 +15,8 @@ import type { BoundaryLine } from './room-net-area.js';
 
 const BOUNDARY_TABLES = ['wall', 'structure_wall', 'curtain_wall', 'room_separator'];
 
-/** Boundary lines of one level (or global/) folder with their effective thickness. */
-export function collectBoundaryLines(dirPath: string): BoundaryLine[] {
+/** Boundary lines of one level (or global/) folder with their effective thickness; `only`: these ids. */
+export function collectBoundaryLines(dirPath: string, only?: Set<string> | null): BoundaryLine[] {
   const out: BoundaryLine[] = [];
   const projectDir = dirname(dirPath);
   for (const table of BOUNDARY_TABLES) {
@@ -36,6 +36,7 @@ export function collectBoundaryLines(dirPath: string): BoundaryLine[] {
       for (const f of parseGeoJsonFile(geomPath).features) {
         if (f.geometry.type !== 'LineString') continue;
         const id = String(f.properties?.id ?? '');
+        if (only && !only.has(id)) continue;
         const lg = extractLineGeometry(f);
         out.push({
           start: { x: lg.start_x, y: lg.start_y }, end: { x: lg.end_x, y: lg.end_y },
