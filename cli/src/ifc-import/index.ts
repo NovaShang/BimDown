@@ -16,7 +16,7 @@ import { loadMeshes, withBounds } from './geometry.js';
 import { TypeCatalog } from './element-types.js';
 import { convertCurtainWall, convertVirtual, convertWall, wallTable } from './walls.js';
 import { convertHosted } from './hosted.js';
-import { convertCeiling, convertRoof, convertSlab, slabKind } from './surfaces.js';
+import { SLAB_OPENING_HOSTS, convertCeiling, convertRoof, convertSlab, convertSlabOpening, slabKind } from './surfaces.js';
 import { convertSpace, wallObstacles, type SpaceRef } from './spaces.js';
 import { convertFlight, convertRailing, convertStairOrRamp } from './circulation.js';
 import { convertBeam, convertColumn, convertFooting, memberOrientation } from './structure.js';
@@ -26,6 +26,7 @@ import { buildMepTopology, nameEquipmentPorts, type MepTopologyReport } from './
 import { convertFurniture, convertGrid } from './misc.js';
 import { addSeparators, checkRooms, danglingEnds, extendIntoBodies, joinEnds, roomLines, settleTees, snapEnds } from './postprocess.js';
 import { emitFiles } from './emit.js';
+import { convertMeshes, meshCandidates } from './mesh-fallback.js';
 import { ID_PREFIXES } from '../schema/prefixes.js';
 import type { RoomIssue } from '../build/room-faces.js';
 import { deriveLevelRooms, memoryFiles, snapProjectEndpoints } from '../build/project-rooms.js';
@@ -49,6 +50,8 @@ export interface ImportIfcOptions {
   tables?: Iterable<string>;
   /** Also return the IFC space outlines (for diagnostics). */
   debug?: boolean;
+  /** Keep elements without a BimDown table as `mesh` rows + GLB files (default true; needs the mesh table). */
+  meshes?: boolean;
 }
 
 export interface ClassReport {
@@ -88,7 +91,10 @@ export interface ImportReport {
 }
 
 export interface ImportResult {
+  /** Text files (CSV, GeoJSON, JSON): path → content. */
   files: Record<string, string>;
+  /** Binary files (mesh/*.glb): path → bytes. */
+  assets: Record<string, Uint8Array>;
   report: ImportReport;
   /** With `debug`: IFC space outlines per space id. */
   debug?: { spaces: { id: string; level: string; outline: { x: number; y: number }[] }[] };
@@ -274,12 +280,14 @@ function run(api: W.IfcAPI, modelID: number, data: Uint8Array, opts: ImportIfcOp
   for (const id of by(['IfcWindow'])) if (!done(id)) convertHosted(ctx, id, 'window');
   for (const id of by(['IfcOpeningElement', 'IfcOpeningStandardCase'])) {
     if (done(id)) continue;
-    if (model.filledBy.has(id)) { ctx.skip(id, 'filled by a door / window'); continue; }
     const host = model.voids.get(id);
     const whole = host !== undefined ? ctx.consumed.get(host) : undefined;
     const hostEls = host ? ctx.bySrc.get(host) ?? (whole ? ctx.bySrc.get(whole) : undefined) ?? [] : [];
+    // Slab / roof voids become opening polygons, filled (skylights) or not
+    if (hostEls.some(e => SLAB_OPENING_HOSTS.has(e.table))) { convertSlabOpening(ctx, id, hostEls); continue; }
+    if (model.filledBy.has(id)) { ctx.skip(id, 'filled by a door / window'); continue; }
     if (hostEls.some(e => e.table === 'wall' || e.table === 'structure_wall' || e.table === 'curtain_wall')) convertHosted(ctx, id, 'opening');
-    else if (hostEls.length) ctx.skip(id, `cut into the ${hostEls[0].table} outline`);
+    else if (hostEls.length) ctx.skip(id, `voids a ${hostEls[0].table} (openings are cut in walls, slabs and roofs only)`);
     else ctx.skip(id, host ? `voids an ${model.className(host)} that was not imported` : 'voids nothing');
   }
   progress('cleanup', 0.86);
@@ -317,6 +325,8 @@ function run(api: W.IfcAPI, modelID: number, data: Uint8Array, opts: ImportIfcOp
   nameEquipmentPorts(mep);
   const rooms = checkRooms(ctx, spaceRefs);
   const freeEnds = danglingEnds(ctx);
+  // Whatever found no table keeps its geometry as a mesh
+  const { assets } = opts.meshes === false ? { assets: {} } : convertMeshes(ctx, meshCandidates(ctx, elements));
   const tCleanup = now();
 
   progress('write', 0.97);
@@ -334,7 +344,7 @@ function run(api: W.IfcAPI, modelID: number, data: Uint8Array, opts: ImportIfcOp
   const debug = opts.debug
     ? { spaces: spaceRefs.map(s => ({ id: s.el.id, level: ctx.levels[s.el.level]?.id ?? '', outline: s.outline.outer })) }
     : undefined;
-  return { files, report, debug };
+  return { files, assets, report, debug };
 }
 
 /** Two plan rings with (almost) the same area and centre. */
