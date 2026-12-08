@@ -106,7 +106,13 @@ export function convertRoof(ctx: ImportContext, types: TypeCatalog, id: number):
     if (first && !ctx.model.material.has(id)) ctx.model.material.set(id, ctx.model.material.get(first)!);
   }
   for (const p of parts) ctx.consume(p, id);
-  return convertSlab(ctx, types, id, 'roof');
+  const rows = convertSlab(ctx, types, id, 'roof');
+  // A glazed roof (skylight, Dachverglasung) is plates and members: the flat roof
+  // polygon stays for plans, areas and exports, the 3D shows its real panes and frames.
+  if (parts.length && parts.every(p => /^Ifc(Plate|Member)$/.test(ctx.model.className(p)))) {
+    for (const r of rows) ctx.worldMeshes.set(r, parts);
+  }
+  return rows;
 }
 
 /** IfcSlab flavour from its PredefinedType (or its type's). */

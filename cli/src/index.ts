@@ -338,8 +338,9 @@ program
   .argument('<outdir>', 'Directory for the new BimDown project')
   .option('--force', 'Write into a non-empty directory')
   .option('--json <path>', 'Also write the import report as JSON')
+  .option('--no-meshes', 'Skip elements without a BimDown table instead of keeping them as mesh rows + GLB files')
   .description('Convert an IFC model into a BimDown project, then build it and report room problems')
-  .action(async (file: string, outdir: string, opts: { force?: boolean; json?: string }) => {
+  .action(async (file: string, outdir: string, opts: { force?: boolean; json?: string; meshes?: boolean }) => {
     const { runImportIfc, printImportResult } = await import('./commands/import-ifc.js');
     try {
       const r = await runImportIfc(file, outdir, opts);

@@ -14,6 +14,8 @@ export interface ImportIfcCommandOptions {
   force?: boolean;
   json?: string;
   quiet?: boolean;
+  /** Keep elements without a BimDown table as mesh rows + GLB files (default true). */
+  meshes?: boolean;
 }
 
 export interface ImportIfcCommandResult {
@@ -37,6 +39,7 @@ export async function runImportIfc(file: string, outDir: string, opts: ImportIfc
   const result = importIfc(api, new Uint8Array(readFileSync(src)), {
     fileName: basename(src),
     tables: Object.keys(ID_PREFIXES),
+    meshes: opts.meshes !== false,
     onProgress: ({ phase, fraction }) => {
       if (!tty) return;
       const line = `${phase.padEnd(8)} ${Math.round(fraction * 100)}%`;

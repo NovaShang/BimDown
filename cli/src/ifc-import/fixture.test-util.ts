@@ -44,6 +44,8 @@ export interface FixtureHelpers {
   placeAt: (x: number, y: number, dx?: number, dy?: number, rel?: string, z?: number) => string;
   /** A product shape from body items. */
   shape: (items: string[]) => string;
+  /** Ids of the fixture walls, in order. */
+  walls: string[];
 }
 
 /** A straight flight from (x, y, z) along (dx, dy): `steps` risers of `riser`, treads of `going` (mm). */
@@ -149,7 +151,7 @@ export function fixtureIfc(o: FixtureOptions): string {
   });
   if (o.extra) {
     const shape = (items: string[]) => add(`IFCPRODUCTDEFINITIONSHAPE($,$,(${add(`IFCSHAPEREPRESENTATION(${ctx},'Body','SweptSolid',(${items.join(',')}))`)}))`);
-    contained.push(...o.extra({ add, f, pt, pt2, dir, guid, ctx, storey: stPl, box, placeAt, shape }));
+    contained.push(...o.extra({ add, f, pt, pt2, dir, guid, ctx, storey: stPl, box, placeAt, shape, walls: wallIds.map(w => w.id) }));
   }
   const spaces = (o.spaces ?? []).map((s, i) => {
     const pl = placeAt(0, 0);

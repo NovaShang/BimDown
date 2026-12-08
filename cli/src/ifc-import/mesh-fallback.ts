@@ -114,6 +114,31 @@ function toLocal(rm: RenderMesh, deg: number) {
   return { positions, normals, origin: { x: ou * c - ov * s, y: ou * s + ov * c, z: oz } };
 }
 
+/** One GLB in the world frame (spec: glTF (X, Y, Z) = BimDown (x, z, -y), absolute z) from several render meshes. */
+function encodeWorld(parts: RenderMesh[]): Uint8Array {
+  const n = parts.reduce((a, m) => a + m.positions.length / 3, 0);
+  const positions = new Float32Array(n * 3), normals = new Float32Array(n * 3);
+  const byColor = new Map<string, { color: [number, number, number, number]; idx: number[] }>();
+  const q = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
+  let base = 0;
+  for (const m of parts) {
+    const k = m.positions.length / 3;
+    for (let i = 0; i < k; i++) {
+      const o = (base + i) * 3;
+      positions[o] = q(m.positions[i * 3]); positions[o + 1] = q(m.positions[i * 3 + 2]); positions[o + 2] = q(-m.positions[i * 3 + 1]);
+      normals[o] = q(m.normals[i * 3]); normals[o + 1] = q(m.normals[i * 3 + 2]); normals[o + 2] = q(-m.normals[i * 3 + 1]);
+    }
+    for (const g of m.groups) {
+      const key = g.color.map(v => v.toFixed(3)).join(',');
+      let p = byColor.get(key);
+      if (!p) byColor.set(key, p = { color: g.color, idx: [] });
+      for (let i = g.start; i < g.start + g.count; i++) p.idx.push(m.indices[i] + base);
+    }
+    base += k;
+  }
+  return encodeGlb({ positions, normals, primitives: [...byColor.values()].map(p => ({ color: p.color, indices: new Uint32Array(p.idx) })) });
+}
+
 export interface MeshFallbackResult {
   rows: OutEl[];
   /** Project-relative path → GLB bytes. */
@@ -127,7 +152,7 @@ export interface MeshFallbackResult {
 export function convertMeshes(ctx: ImportContext, ids: number[]): MeshFallbackResult {
   const assets: Record<string, Uint8Array> = {};
   const rows: OutEl[] = [];
-  if (!ctx.tables.has('mesh') || ids.length === 0) return { rows, assets };
+  if (!ctx.tables.has('mesh') || (ids.length === 0 && ctx.worldMeshes.size === 0)) return { rows, assets };
   const meshes = loadRenderMeshes(ctx.model, ids);
   const files = new Map<string, string>(); // hash → path
   let total = 0, overBudget = 0;
@@ -174,7 +199,25 @@ export function convertMeshes(ctx: ImportContext, ids: number[]): MeshFallbackRe
     el.attrs.mesh_file = path;
     rows.push(el);
   }
-  if (rows.length) ctx.note(`${rows.length} elements without a BimDown category kept as meshes (${Object.keys(assets).length} GLB files, ${(total / 1048576).toFixed(1)} MB)`);
+  // Rows that keep their parametric geometry but show the IFC bodies in 3D (world frame, one GLB per row)
+  let worldRows = 0;
+  if (ctx.worldMeshes.size) {
+    const srcIds = [...new Set([...ctx.worldMeshes.values()].flat())];
+    const rms = loadRenderMeshes(ctx.model, srcIds);
+    for (const [el, ids] of ctx.worldMeshes) {
+      const parts = ids.map(i => rms.get(i)).filter((m): m is RenderMesh => !!m);
+      if (!parts.length) continue;
+      const glb = encodeWorld(parts);
+      if (total + glb.length > MAX_TOTAL_BYTES) { overBudget++; continue; }
+      total += glb.length;
+      const path = `mesh/${el.id}.glb`;
+      assets[path] = glb;
+      el.attrs.mesh_file = path;
+      worldRows++;
+    }
+  }
+  if (worldRows) ctx.note(`${worldRows} roofs / glazing show their IFC bodies in 3D (mesh_file, world frame)`);
+  if (rows.length) ctx.note(`${rows.length} elements without a BimDown category kept as meshes (${Object.keys(assets).length - worldRows} GLB files, ${(total / 1048576).toFixed(1)} MB)`);
   if (overBudget) ctx.note(`${overBudget} more elements skipped: GLB files over ${MAX_TOTAL_BYTES / 1048576} MB in total`);
   return { rows, assets };
 }

@@ -73,6 +73,8 @@ export class ImportContext {
   bySrc = new Map<number, OutEl[]>();
   /** Part → the aggregate it was imported with (curtain wall panels, stair flights' parent …). */
   consumed = new Map<number, number>();
+  /** Rows whose 3D is better shown by the IFC bodies of these products (world-frame `mesh_file`, e.g. glazed roofs). */
+  worldMeshes = new Map<OutEl, number[]>();
   /** Why a product was not imported (first reason wins). */
   skipped = new Map<number, string>();
   notes: string[] = [];
