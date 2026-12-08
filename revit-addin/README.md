@@ -20,8 +20,8 @@ Elements are written in meters, partitioned into `global/` and `lv-N/` directori
 | | `door`, `window` | `type_id`, sill height as CSV `base_offset`, `number` from Mark; doors in curtain wall cells are not door rows (see `door_numbers`) |
 | | `opening` | wall openings (sill `base_offset`), floor / roof openings, **shafts** (`top_level_id`, `top_offset`, no host), sketch holes in floors |
 | | `curtain_wall` | explicit `u_grids` (horizontal lines, heights) / `v_grids` (vertical lines, distances), `panels` (`*:row=kind`, `col:row=kind`: solid / door / double_door / empty), `door_numbers` from the door panels' Marks |
-| | `stair`, `stair_run`, `stair_landing` | stair by component: lowest run = the stair's own line, other runs = `stair_run`, landings = `stair_landing` (top as `base_offset`); `stair_type` from the run turns; multistory stairs export their lowest stair with `multistory_top_level_id` |
-| | `railing` | on a stair: `host_id` + `side` (no geometry, path derived); on a floor: `host_id` + path; sketched: the full 3D path; `type_id` |
+| | `stair`, `stair_run`, `stair_landing` | stair by component: lowest run = the stair's own line, other runs = `stair_run`, landings = `stair_landing` (top as `base_offset`); `stair_type` from the run turns; multistory stairs export their lowest stair with `multistory_top_level_id`; sketched (pre-2013) stairs: runs and landings rebuilt from the tread and landing faces of their first storey |
+| | `railing` | on a stair (by component or sketched): `host_id` + `side` of the nearest run (no geometry, path derived); on a floor: `host_id` + path; sketched: the full 3D path; `type_id` |
 | | `furniture` | Furniture, Furniture Systems, Casework, Planting, Entourage, Parking, Specialty Equipment without MEP connectors: library `family` / `variant` guessed from the names (English / Chinese), else `generic_box`; point at the footprint centre, sizes from the family box, `mirror` |
 | | `space`, `ramp`, `room_separator`, `column`, `model_group` | Rooms (seed point + name), ramps, room separation lines, architectural columns (rect / round), model groups (`group_id` on members) |
 | Structure | `structure_column`, `beam`, `brace` | section + `material_grade` + `type_id`; beams of a beam system carry `beam_system_id` |
@@ -32,7 +32,7 @@ Elements are written in meters, partitioned into `global/` and `lv-N/` directori
 | | `equipment`, `terminal`, `connector` | `equipment_type` / `terminal_type` (incl. plumbing fixtures, fire alarm, data, lighting devices), `flow` (L/s), `load` (W), `circuit_id`; one `connector` row per port |
 | | `circuit`, `mep_system` | power circuits (panel, number, load name, voltage, poles, rating); system types in use (tag, name, line colour, discipline) |
 | Annotation | `text_note`, `tag`, `dimension` | from each level's main floor plan (the plan named like the level, else the first): text (paper size from the text type), element / room tags, linear dimensions (fixed points, chains as rows) |
-| Fallback | `mesh` | Generic Models / topography / site as GLB |
+| Fallback | `mesh` | Generic Models / topography / site as GLB (topography surfaces are bare meshes; only unmirrored instances of one family type share a GLB) |
 
 Type inheritance: instance values equal to their type's are written empty (they inherit, as the spec requires), types no exported instance uses are dropped.
 
