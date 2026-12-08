@@ -7,11 +7,11 @@
 import { numberOf } from './names.js';
 import type { ImportContext, OutEl, AttrValue, Geometry, Position2 } from './context.js';
 import type { TypeCatalog } from './element-types.js';
-import { type PlanPolygon, type WorldMesh, footprint, mergeMeshes, roofSlopes } from './geometry.js';
+import { type PlanPolygon, type WorldMesh, clipToRing, footprint, mergeMeshes, overlapArea, roofSlopes, withBounds } from './geometry.js';
 import { elementMaterial, layerSet } from './materials.js';
 import { extrusion } from './representation.js';
 import { type V2, polygonArea, r3 } from './math.js';
-import { enumValue } from './model.js';
+import { enumValue, num } from './model.js';
 
 const MIN_AREA = 0.05; // m²: smaller pieces are slivers of the silhouette
 
@@ -127,4 +127,80 @@ export function convertCeiling(ctx: ImportContext, id: number): OutEl[] {
     number: numberOf(ctx, id), material: elementMaterial(ctx.model, id) ?? 'gypsum',
     // Underside = level + base_offset + height_offset (editor default drop -0.3 m), so pin the drop to 0.
   }, polygonGeometry(poly), { base_offset: r3(mesh.min.z - ctx.elevation(level)), height_offset: 0 }));
+}
+
+/** Tables an opening Polygon can be hosted on. */
+export const SLAB_OPENING_HOSTS = new Set(['slab', 'structure_slab', 'roof']);
+
+const ringOf = (ring: Position2[]): V2[] => ring.slice(0, -1).map(([x, y]) => ({ x, y }));
+
+/**
+ * An IfcOpeningElement through a slab or roof → an `opening` Polygon hosted on
+ * the slab / roof row it falls in (skylights, shafts, stair holes). A hole
+ * web-ifc already cut into the host outline for it moves to the opening, so
+ * the void is stored once and stays editable.
+ */
+export function convertSlabOpening(ctx: ImportContext, id: number, hostEls: OutEl[]): OutEl | null {
+  const raw = ctx.mesh(id);
+  if (!raw) { ctx.skip(id, 'no geometry'); return null; }
+  const mesh = placedOpening(ctx, id, raw, hostEls);
+  const fp = pieces(mesh)[0];
+  if (!fp) { ctx.skip(id, 'no plan footprint'); return null; }
+  let host: OutEl | null = null, cut: PlanPolygon | null = null, best = 0;
+  for (const h of hostEls) {
+    if (!SLAB_OPENING_HOSTS.has(h.table) || h.geometry?.type !== 'Polygon') continue;
+    const parts = clipToRing({ outer: fp.outer, holes: [], area: fp.area }, ringOf(h.geometry.coordinates[0]));
+    const area = parts.reduce((a, p) => a + p.area, 0);
+    if (area > best) { best = area; host = h; cut = parts[0]; }
+  }
+  if (!host || !cut || best < MIN_AREA / 5) { ctx.skip(id, `outside its ${hostEls[0]?.table ?? 'host'} outline`); return null; }
+  const outline = cut.outer;
+  // The same void twice (on the roof and on its slab part, or exported twice)
+  for (const o of ctx.out) {
+    if (o.table !== 'opening' || o.attrs.host_id !== host.id || o.geometry?.type !== 'Polygon') continue;
+    const other = ringOf(o.geometry.coordinates[0]);
+    if (overlapArea(other, outline) >= 0.8 * Math.min(Math.abs(polygonArea(other)), cut.area)) {
+      ctx.skip(id, 'same cut as another opening in the slab / roof');
+      return null;
+    }
+  }
+  const geom = host.geometry as { type: 'Polygon'; coordinates: Position2[][] };
+  const [outer, ...holes] = geom.coordinates;
+  const kept = holes.filter(h => {
+    const ring = ringOf(h);
+    return overlapArea(ring, outline) < 0.5 * Math.min(Math.abs(polygonArea(ring)), cut!.area);
+  });
+  if (kept.length !== holes.length) host.geometry = { type: 'Polygon', coordinates: [outer, ...kept] };
+  const el = ctx.add('opening', id, host.level, { host_id: host.id }, polygonGeometry({ outer: outline, holes: [], area: cut.area }));
+  if (host.global) el.global = true;
+  return el;
+}
+
+/**
+ * Some Revit exports place a roof's openings relative to the roof but write
+ * their bodies in storey coordinates, so the roof's own offset counts twice
+ * and the opening floats beside / above it (web-ifc then cuts nothing). An
+ * opening that misses its host vertically, but meets it once that local
+ * offset is taken back, is moved there.
+ */
+function placedOpening(ctx: ImportContext, id: number, mesh: WorldMesh, hostEls: OutEl[]): WorldMesh {
+  const hostMesh = hostEls.length ? ctx.mesh(hostEls[0].src) : null;
+  if (!hostMesh) return mesh;
+  const meets = (z0: number, z1: number) => z1 >= hostMesh.min.z - 0.01 && z0 <= hostMesh.max.z + 0.01;
+  if (meets(mesh.min.z, mesh.max.z)) return mesh;
+  const { model } = ctx;
+  const rel = model.ref(model.line(id)?.ObjectPlacement)?.RelativePlacement;
+  const at = model.ref(rel)?.Location;
+  const c = model.ref(at)?.Coordinates;
+  // Only a pure shift can be taken back
+  const ratios = (d: any) => (model.ref(d)?.DirectionRatios ?? []).map((v: unknown) => num(v) ?? 0);
+  const along = (d: any, k: number) => { const r = ratios(d); return !model.ref(d) || r.every((v: number, i: number) => Math.abs(v - (i === k ? 1 : 0)) < 1e-6); };
+  if (!Array.isArray(c) || !along(model.ref(rel)?.Axis, 2) || !along(model.ref(rel)?.RefDirection, 0)) return mesh;
+  const [dx, dy, dz] = [0, 1, 2].map(i => (num(c[i]) ?? 0) * model.scale);
+  if (!meets(mesh.min.z - dz, mesh.max.z - dz)) return mesh;
+  const p = new Float64Array(mesh.positions);
+  for (let i = 0; i < p.length; i += 3) { p[i] -= dx; p[i + 1] -= dy; p[i + 2] -= dz; }
+  const note = `${ctx.label(hostEls[0].src) ?? hostEls[0].id}: opening bodies sat (${r3(dx)}, ${r3(dy)}, ${r3(dz)}) m off the host (placement counted twice); moved back`;
+  if (!ctx.notes.includes(note)) ctx.note(note);
+  return withBounds(p, mesh.indices);
 }

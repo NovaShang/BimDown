@@ -111,6 +111,61 @@ function flatMeshToWorld(model: IfcModel, mesh: any): WorldMesh | null {
   return withBounds(positions, indices);
 }
 
+/** A product's display mesh: world space (IFC Z up, meters, plan offset applied), normals and colour groups. */
+export interface RenderMesh {
+  positions: Float32Array;
+  normals: Float32Array;
+  indices: Uint32Array;
+  /** Index ranges with their surface colour (RGBA 0..1, as in the IFC styles). */
+  groups: { start: number; count: number; color: [number, number, number, number] }[];
+}
+
+/**
+ * Display meshes of `ids` with normals and surface colours (for GLB output).
+ * Streams the products again: the conversion meshes keep neither.
+ */
+export function loadRenderMeshes(model: IfcModel, ids: number[]): Map<number, RenderMesh> {
+  const out = new Map<number, RenderMesh>();
+  const { api } = model;
+  const off = model.planOffset;
+  const take = (mesh: any) => {
+    const pos: number[] = [], nrm: number[] = [], idx: number[] = [];
+    const groups: RenderMesh['groups'] = [];
+    const geoms = mesh.geometries;
+    for (let g = 0; g < geoms.size(); g++) {
+      const placed = geoms.get(g);
+      const geo = api.GetGeometry(model.id, placed.geometryExpressID);
+      try {
+        const verts = api.GetVertexArray(geo.GetVertexData(), geo.GetVertexDataSize());
+        const ix = api.GetIndexArray(geo.GetIndexData(), geo.GetIndexDataSize());
+        const m = placed.flatTransformation as number[];
+        const base = pos.length / 3;
+        for (let i = 0; i < verts.length; i += 6) {
+          const x = verts[i], y = verts[i + 1], z = verts[i + 2];
+          const nx = verts[i + 3], ny = verts[i + 4], nz = verts[i + 5];
+          // web-ifc meshes are Y-up: IFC (X, Y, Z) = (x, -z, y)
+          pos.push(m[0] * x + m[4] * y + m[8] * z + m[12] - off.x, -(m[2] * x + m[6] * y + m[10] * z + m[14]) - off.y, m[1] * x + m[5] * y + m[9] * z + m[13]);
+          const wx = m[0] * nx + m[4] * ny + m[8] * nz, wy = m[1] * nx + m[5] * ny + m[9] * nz, wz = m[2] * nx + m[6] * ny + m[10] * nz;
+          const l = Math.hypot(wx, wy, wz) || 1;
+          nrm.push(wx / l, -wz / l, wy / l);
+        }
+        const start = idx.length;
+        for (let i = 0; i < ix.length; i++) idx.push(ix[i] + base);
+        const c = placed.color ?? { x: 0.75, y: 0.75, z: 0.75, w: 1 };
+        groups.push({ start, count: ix.length, color: [c.x, c.y, c.z, c.w] });
+      } finally {
+        geo.delete?.();
+      }
+    }
+    if (idx.length === 0) return;
+    out.set(mesh.expressID, { positions: new Float32Array(pos), normals: new Float32Array(nrm), indices: new Uint32Array(idx), groups });
+  };
+  for (const id of ids) {
+    try { api.StreamMeshes(model.id, [id], take); } catch { /* no usable geometry */ }
+  }
+  return out;
+}
+
 export function withBounds(positions: Float64Array, indices: Uint32Array): WorldMesh {
   const min = { x: Infinity, y: Infinity, z: Infinity }, max = { x: -Infinity, y: -Infinity, z: -Infinity };
   for (let i = 0; i < positions.length; i += 3) {
@@ -384,4 +439,28 @@ export function roofSlopes(mesh: WorldMesh): { slopeDeg: number; directions: num
   if (total === 0) return { slopeDeg: 0, directions: 0, flatShare: 1 };
   const significant = [...bins.values()].filter(a => a > slopedArea * 0.08).length;
   return { slopeDeg: slopedArea > 0 ? slopeSum / slopedArea : 0, directions: significant, flatShare: flat / total };
+}
+
+// ─── Plan polygon overlay ────────────────────────────────────────────────────
+
+function ringPolygon(ring: V2[]): any {
+  return factory.createPolygon(factory.createLinearRing([...ring, ring[0]].map(p => new Coordinate(p.x, p.y))));
+}
+
+/** `poly` clipped to the inside of `outer` (holes of `poly` kept). */
+export function clipToRing(poly: PlanPolygon, outer: V2[]): PlanPolygon[] {
+  try {
+    return polygonsOf(jstsPolygon(poly).buffer(0).intersection(ringPolygon(outer).buffer(0))).sort((a, b) => b.area - a.area);
+  } catch {
+    return [];
+  }
+}
+
+/** Area shared by two plan rings. */
+export function overlapArea(a: V2[], b: V2[]): number {
+  try {
+    return ringPolygon(a).buffer(0).intersection(ringPolygon(b).buffer(0)).getArea();
+  } catch {
+    return 0;
+  }
 }

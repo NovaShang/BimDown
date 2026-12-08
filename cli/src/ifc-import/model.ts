@@ -159,6 +159,11 @@ export class IfcModel {
     this.worldCache.clear();
   }
 
+  /** The plan shift subtracted from every world position. */
+  get planOffset(): { x: number; y: number } {
+    return this.offset;
+  }
+
   /** World matrix of a product's ObjectPlacement. */
   productMatrix(productId: number): Mat4 | null {
     const p = this.line(productId);

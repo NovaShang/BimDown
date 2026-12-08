@@ -51,9 +51,14 @@ export async function runImportIfc(file: string, outDir: string, opts: ImportIfc
     mkdirSync(dirname(p), { recursive: true });
     writeFileSync(p, content, 'utf-8');
   }
+  for (const [path, bytes] of Object.entries(result.assets)) {
+    const p = join(dir, path);
+    mkdirSync(dirname(p), { recursive: true });
+    writeFileSync(p, bytes);
+  }
   const built = build(dir);
   if (opts.json) writeFileSync(resolve(opts.json), JSON.stringify({ ...result.report, build: summary(built) }, null, 2) + '\n');
-  return { report: result.report, build: built, files: Object.keys(result.files) };
+  return { report: result.report, build: built, files: [...Object.keys(result.files), ...Object.keys(result.assets)] };
 }
 
 function summary(b: BuildResult) {
