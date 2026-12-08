@@ -16,11 +16,12 @@ fields:
   - name: level_id
     type: reference
     reference: level
+    description: Storey the item belongs to (visibility only; does not offset z)
 
   - name: mesh_file
     type: string
     required: true
-    description: Path to GLB file relative to project root
+    description: GLB path relative to project root, in the row's local frame (spec readme "mesh_file GLBs")
 
   - name: x
     type: float
@@ -33,8 +34,9 @@ fields:
   - name: z
     type: float
     default: 0
+    description: Absolute height of the origin (level elevation is not added)
 
   - name: rotation
     type: float
     default: 0
-    description: Rotation around Z axis in degrees
+    description: Rotation about +Z in degrees, CCW, applied to the GLB's local frame

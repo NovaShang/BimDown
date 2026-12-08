@@ -151,6 +151,13 @@ A repeated unit (an apartment, a toilet core, a bay of columns) placed several t
 |--------|---------------|-------------|
 | `mesh` | No (GLB)      | Generic 3D model for elements without parametric schema |
 
+**`mesh_file` GLBs** (path relative to the project root, usually `mesh/<id>.glb`) replace the element's 3D only. glTF 2.0 frame: metres, +Y up; glTF `(X, Y, Z)` = BimDown `(x, z, -y)`. Two placements:
+
+- **Local**: `mesh` rows and point elements (equipment, terminal, furniture, column, …). Vertices are relative to the insertion point; world = translate(origin) · rotate(`rotation`, CCW about +Z) · vertex. Origin: `mesh` → CSV `x, y, z` with `z` **absolute** (`level_id` only tags the storey, its elevation is never added); point elements → their point at its absolute height (level elevation + `base_offset`).
+- **World**: every other table (wall, slab, roof, ceiling, curtain_wall, railing, …). Vertices are absolute project coordinates, z on the same datum as `level.elevation` (not relative to the element's level).
+
+A missing or unloadable GLB leaves the element's parametric geometry in place (a `mesh` row shows a placeholder at its origin). Ids are unique per partition (`global/` or one level) across all tables; readers warn on duplicates rather than silently keep one.
+
 `furniture` covers what used to need a GLB: a closed list of library families (`bimdown schema furniture` prints them with variants and default sizes). Plan symbols and low-poly 3D massing are generated from the family and its parameters, so files stay small and editable; `mesh_file` on a row overrides the 3D only. Local frame: `size_x` along X, `size_y` along Y, **+Y is the back** (the side against a wall), `rotation` CCW in GeoJSON properties. Empty sizes take the family / variant default. Exporters map families to IFC4 `IfcFurniture` (DESK, CHAIR, TABLE, BED, SOFA, SHELF, FILECABINET), `IfcElectricAppliance` (appliances), `IfcFurnishingElement`, `IfcGeographicElement` (trees) or `IfcBuildingElementProxy` (cars, parking, people, generic). Plumbing fixtures with pipe connections are MEP `terminal`s, not furniture.
 
 ### Underlays (reference drawings)

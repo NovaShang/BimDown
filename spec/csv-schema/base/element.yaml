@@ -22,7 +22,10 @@ fields:
 
   - name: mesh_file
     type: string
-    description: Optional GLB mesh path for precise 3D visualization
+    description: >
+      Optional GLB that replaces the 3D (path relative to project root). Point
+      elements: local frame at the point + rotation; others: absolute world
+      coordinates. See spec readme "mesh_file GLBs".
 
   - name: group_id
     type: reference

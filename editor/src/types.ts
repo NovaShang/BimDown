@@ -17,6 +17,9 @@ export interface LayerData {
   /** Raw GeoJSON FeatureCollection string for the layer (empty if CSV-only table). */
   geojsonContent: string;
   csvRows: Map<string, CsvRow>;
+  /** Ids repeated in this layer's files on load: the first row / feature was
+   *  kept, later ones dropped (shown as a duplicate-id warning). */
+  duplicateIds?: string[];
 }
 
 export interface FloorData {

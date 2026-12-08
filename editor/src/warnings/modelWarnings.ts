@@ -22,7 +22,7 @@ import { parseFloorLayers, parseLayer } from '../model/parse.ts';
 import { edgeDistance, pileEdgeMin } from '../model/foundationLayout.ts';
 import { foundationKind } from '../elements/foundation.tsx';
 
-export type WarningKind = 'insert_overlap' | 'wall_overlap' | 'redundant_room' | 'unbounded_room' | 'stair' | 'duplicate_number' | 'pile_edge' | 'mep';
+export type WarningKind = 'insert_overlap' | 'wall_overlap' | 'redundant_room' | 'unbounded_room' | 'stair' | 'duplicate_number' | 'duplicate_id' | 'mesh' | 'pile_edge' | 'mep';
 
 export interface ModelWarning {
   /** Stable key (kind + level + ids). */
@@ -183,6 +183,42 @@ export function projectWarnings(
     out.push(...warnings);
   }
   out.push(...duplicateNumbers(project, liveLevel, live));
+  out.push(...duplicateIds(project));
+  return out;
+}
+
+/**
+ * Ids used twice in one partition (a level, or global/), as `bimdown validate`
+ * reports them: repeated in one table (the loader kept the first row, see
+ * LayerData.duplicateIds) or shared by two tables (both load, but selection and
+ * references can only reach one).
+ */
+export function duplicateIds(project: ProjectData): ModelWarning[] {
+  const out: ModelWarning[] = [];
+  const scan = (levelId: string, layers: LayerData[]) => {
+    const tablesById = new Map<string, string[]>();
+    for (const layer of layers) {
+      for (const id of layer.duplicateIds ?? []) {
+        out.push({
+          key: `duplicate_id:${levelId}:${layer.tableName}:${id}`, kind: 'duplicate_id', levelId, ids: [id],
+          text: 'warnings.duplicateId', params: { id, file: `${levelId}/${layer.tableName}` },
+        });
+      }
+      for (const id of layer.csvRows.keys()) {
+        const list = tablesById.get(id);
+        if (list) { if (!list.includes(layer.tableName)) list.push(layer.tableName); } else tablesById.set(id, [layer.tableName]);
+      }
+    }
+    for (const [id, tables] of tablesById) {
+      if (tables.length < 2) continue;
+      out.push({
+        key: `duplicate_id:${levelId}:${id}`, kind: 'duplicate_id', levelId, ids: [id],
+        text: 'warnings.duplicateIdTables', params: { id, tables: tables.join(', '), level: levelId },
+      });
+    }
+  };
+  for (const level of project.levels) scan(level.id, project.floors.get(level.id)?.layers ?? []);
+  scan('global', project.globalLayers);
   return out;
 }
 
