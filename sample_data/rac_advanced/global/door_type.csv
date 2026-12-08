@@ -1,0 +1,10 @@
+﻿id,name,material,width,height,operation
+dt-0915-x-2134mm,0915 x 2134mm,composite,0.915,2.134,single_swing
+dt-0915-x-2134mm-2,0915 x 2134mm,composite,0.915,2.134,single_swing
+dt-0915-x-2134mm-20-minute-rated,0915 x 2134mm 20 Minute Rated,composite,0.915,2.134,single_swing
+dt-1830-x-2134mm,1830 x 2134mm,composite,1.83,2.134,double_swing
+dt-1730-x-2134mm,1730 x 2134mm,composite,1.73,2.134,double_swing
+dt-1730-x-2134mm-20-minute-rated,1730 x 2134mm 20 Minute Rated,composite,1.73,2.134,double_swing
+dt-0915-x-2134mm-3,0915 x 2134mm,composite,0.915,2.134,single_swing
+dt-1830-x-2134mm-2,1830 x 2134mm,composite,1.83,2.134,double_swing
+dt-0915-x-2134mm-4,0915 x 2134mm,composite,0.915,2.134,single_swing

@@ -1,4 +1,4 @@
-id,number,mesh_file,material,roof_type,slope,thickness
-ro-3,,,composite,gable,15,0.1
-ro-4,,,composite,gable,15,0.1
-ro-5,,,composite,gable,15,0.1
+﻿id,number,material,type_id,roof_type,slope,thickness
+ro-3,,,rot-sloped-glazing,hip,15,
+ro-4,,,rot-sloped-glazing,hip,15,
+ro-5,,,rot-sloped-glazing,hip,15,

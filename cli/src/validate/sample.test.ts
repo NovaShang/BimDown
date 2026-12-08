@@ -13,12 +13,10 @@ describe('sample_data/rac_advanced', () => {
     expect(validate(RAC)).toEqual([]);
   }, 60_000);
 
-  // Known export gaps that need a Revit re-export, reported as warnings (not
-  // issues): stairs without a path and pre-spec GLBs centred on their own origin.
-  // Update when the sample is re-exported.
-  it('warns about its stairs without geometry and misplaced GLBs', () => {
-    expect(validateStairs(RAC).warnings.filter(w => w.includes('stair.csv') && w.includes('no geometry'))).toHaveLength(5);
-    const mesh = meshWarnings(RAC);
-    expect(mesh.map(w => w.split('  ')[1]).sort()).toEqual(['cl-7', 'ro-6', 'sl-1', ...[1, 2, 3, 4, 5, 6, 7, 8].map(i => `rl-${i}`)].sort());
+  // The 2026-12 re-export has stair geometry (sketched stairs rebuilt from their
+  // treads) and every GLB placed per the spec.
+  it('has stair geometry and no misplaced GLBs', () => {
+    expect(validateStairs(RAC).warnings.filter(w => w.includes('no geometry'))).toEqual([]);
+    expect(meshWarnings(RAC)).toEqual([]);
   }, 60_000);
 });

@@ -1,0 +1,10 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {"type":"Feature","properties":{"id":"st-1"},"geometry":{"type":"LineString","coordinates":[[2.62,-13.16,0],[2.62,-9.26,1.9]]}},
+    {"type":"Feature","properties":{"id":"st-2"},"geometry":{"type":"LineString","coordinates":[[54.35,-18.404,0],[54.35,-22.304,1.9]]}},
+    {"type":"Feature","properties":{"id":"st-3"},"geometry":{"type":"LineString","coordinates":[[-0.766,-18.404,0],[-0.766,-22.304,1.9]]}},
+    {"type":"Feature","properties":{"id":"st-4"},"geometry":{"type":"LineString","coordinates":[[26.589,25.712,0],[26.589,29.612,1.9]]}},
+    {"type":"Feature","properties":{"id":"st-5"},"geometry":{"type":"LineString","coordinates":[[2.62,7.513,0],[2.62,3.613,1.9]]}}
+  ]
+}

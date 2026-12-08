@@ -1,28 +1,28 @@
-id,number,mesh_file,system_type,terminal_type
-tm-1,67,,,light_fixture
-tm-2,68,,,light_fixture
-tm-3,69,,,light_fixture
-tm-4,70,,,light_fixture
-tm-5,12,,,light_fixture
-tm-6,2,,,light_fixture
-tm-7,3,,,light_fixture
-tm-8,4,,,light_fixture
-tm-9,5,,,light_fixture
-tm-10,6,,,light_fixture
-tm-11,7,,,light_fixture
-tm-12,8,,,light_fixture
-tm-13,9,,,light_fixture
-tm-14,10,,,light_fixture
-tm-15,11,,,light_fixture
-tm-16,13,,,light_fixture
-tm-17,14,,,light_fixture
-tm-18,15,,,light_fixture
-tm-19,16,,,light_fixture
-tm-20,17,,,light_fixture
-tm-21,21,,,light_fixture
-tm-22,18,,,light_fixture
-tm-23,19,,,light_fixture
-tm-24,20,,,light_fixture
-tm-25,22,,,light_fixture
-tm-26,23,,,light_fixture
-tm-27,24,,,light_fixture
+﻿id,number,mesh_file,system_type,terminal_type,family,type
+tm-1,67,mesh/tm-1.glb,,light_fixture,Table Lamp 4,60 watt Incandescent
+tm-2,68,mesh/tm-1.glb,,light_fixture,Table Lamp 4,60 watt Incandescent
+tm-3,69,mesh/tm-1.glb,,light_fixture,Table Lamp 4,60 watt Incandescent
+tm-4,70,mesh/tm-1.glb,,light_fixture,Table Lamp 4,60 watt Incandescent
+tm-5,12,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-6,2,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-7,3,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-8,4,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-9,5,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-10,6,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-11,7,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-12,8,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-13,9,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-14,10,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-15,11,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-16,13,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-17,14,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-18,15,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-19,16,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-20,17,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-21,21,mesh/tm-21.glb,,light_fixture,Sconce 4,40 watt Halogen
+tm-22,18,mesh/tm-21.glb,,light_fixture,Sconce 4,40 watt Halogen
+tm-23,19,mesh/tm-21.glb,,light_fixture,Sconce 4,40 watt Halogen
+tm-24,20,mesh/tm-21.glb,,light_fixture,Sconce 4,40 watt Halogen
+tm-25,22,mesh/tm-21.glb,,light_fixture,Sconce 4,40 watt Halogen
+tm-26,23,mesh/tm-21.glb,,light_fixture,Sconce 4,40 watt Halogen
+tm-27,24,mesh/tm-21.glb,,light_fixture,Sconce 4,40 watt Halogen

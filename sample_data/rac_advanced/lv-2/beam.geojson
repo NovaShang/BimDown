@@ -1,0 +1,7 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {"type":"Feature","properties":{"id":"bm-1"},"geometry":{"type":"LineString","coordinates":[[-15.856,8.674,4.039],[-15.856,6.829,4.094]]}},
+    {"type":"Feature","properties":{"id":"bm-2"},"geometry":{"type":"LineString","coordinates":[[-10.37,21.455,3.72],[-10.37,6.829,4.094]]}}
+  ]
+}

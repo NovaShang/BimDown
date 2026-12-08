@@ -1,15 +1,15 @@
-id,number,mesh_file,system_type,terminal_type
-tm-28,25,,,light_fixture
-tm-29,26,,,light_fixture
-tm-30,27,,,light_fixture
-tm-31,28,,,light_fixture
-tm-32,29,,,light_fixture
-tm-33,30,,,light_fixture
-tm-34,31,,,light_fixture
-tm-35,32,,,light_fixture
-tm-36,33,,,light_fixture
-tm-37,34,,,light_fixture
-tm-38,35,,,light_fixture
-tm-39,36,,,light_fixture
-tm-40,37,,,light_fixture
-tm-41,38,,,light_fixture
+﻿id,number,mesh_file,system_type,terminal_type,family,type
+tm-28,25,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-29,26,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-30,27,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-31,28,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-32,29,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-33,30,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-34,31,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-35,32,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-36,33,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-37,34,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-38,35,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-39,36,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-40,37,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V
+tm-41,38,mesh/tm-5.glb,,light_fixture,Pendant Light - Linear - 1 Lamp,2440mm - 277V

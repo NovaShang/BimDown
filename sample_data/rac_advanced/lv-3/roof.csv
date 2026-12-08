@@ -1,2 +1,2 @@
-id,number,mesh_file,material,roof_type,slope,thickness
-ro-2,,,composite,gable,-15,0.4
+﻿id,number,material,type_id,roof_type,slope,edge_slopes,thickness
+ro-2,,,rot-generic-400mm,gable,15,0;15;0;15,

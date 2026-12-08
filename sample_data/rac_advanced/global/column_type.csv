@@ -1,0 +1,4 @@
+﻿id,name,material,shape,size_x,size_y,flange,web,thickness,root_radius,designation
+colt-300mm,300mm,,round,0.3,,,,,,
+colt-w250x49-1,W250X49.1,,i_shape,0.202,0.247,0.011,0.0074,,0.017,W250X49.1
+colt-450mm,450mm,,round,0.45,,,,,,

@@ -1,0 +1,7 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {"type":"Feature","properties":{"id":"op-2"},"geometry":{"type":"Polygon","coordinates":[[[24.569,30.489],[24.569,25.699],[27.36,25.699],[27.36,30.489],[24.569,30.489]]]}},
+    {"type":"Feature","properties":{"id":"op-3"},"geometry":{"type":"Polygon","coordinates":[[[1.21,-12.272],[4.031,-12.272],[4.031,-4.347],[1.21,-4.347],[1.21,-12.272]]]}}
+  ]
+}

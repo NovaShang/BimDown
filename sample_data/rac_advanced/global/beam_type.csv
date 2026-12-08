@@ -1,0 +1,4 @@
+﻿id,name,material,shape,size_x,size_y,flange,web,thickness,root_radius,designation
+bmt-w310x28-3,W310X28.3,,i_shape,0.102,0.309,0.0089,0.006,,0.0131,W310X28.3
+bmt-8k1,8K1,,open_web,,0.203,,,,,8K1
+bmt-300-rb-600,300 RB 600,,rect,0.3,0.6,,,,,

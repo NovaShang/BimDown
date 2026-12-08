@@ -1,4 +1,4 @@
-id,number,mesh_file,top_level_id,material,u_grid_count,v_grid_count,u_spacing,v_spacing,panel_material
-cw-27,,,lv-4,composite,2,2,0.241,0.33,Glass
-cw-28,,,lv-4,composite,2,2,0.241,0.33,Glass
-cw-29,,,lv-4,composite,2,2,0.241,0.33,Glass
+﻿id,number,base_level_id,top_level_id,material,type_id,u_grids,v_grids,panels,door_numbers
+cw-27,,lv-3,lv-4,composite,cwt-storefront,2.159;2.4,1.09;1.42,0:0=door,327
+cw-28,,lv-3,lv-4,composite,cwt-storefront,2.159;2.4,1.42;1.75,2:0=door,312
+cw-29,,lv-3,lv-4,composite,cwt-storefront,2.159;2.4,1.09;1.42,0:0=door,301

@@ -1,0 +1,5 @@
+﻿id,name,material,thickness
+rot-concrete-deck-tapered-insulation,Concrete Deck - Tapered Insulation,concrete,0.252
+rot-generic-400mm,Generic - 400mm,composite,0.4
+rot-sloped-glazing,Sloped Glazing,composite,0.1
+rot-generic-75mm,Generic - 75mm,composite,0.075

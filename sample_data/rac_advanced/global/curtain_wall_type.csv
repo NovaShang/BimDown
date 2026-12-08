@@ -1,0 +1,4 @@
+﻿id,name,material,u_spacing,v_spacing,panel_material,mullion_width,mullion_depth,mullion_profile
+cwt-exterior-curtain-wall,Exterior Curtain Wall,aluminum,1.265,2,glass,0.05,0.15,rect
+cwt-pavillion-curtain-wall,Pavillion Curtain Wall,aluminum,0.61,2.44,glass,0.05,0.15,rect
+cwt-storefront,Storefront,aluminum,2.4,1.524,glass,0.05,0.15,rect

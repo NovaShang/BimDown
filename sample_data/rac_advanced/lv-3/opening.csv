@@ -1,5 +1,4 @@
-id,number,mesh_file,host_id,position,width,height,shape
-op-1,,,sl-2,,,,
-op-2,,,sl-2,,,,
-op-3,,,sl-2,,,,
-op-4,,,sl-2,,,,
+﻿id,number,host_id,position,width,shape
+op-1,,sl-2,,,
+op-2,,sl-2,,,
+op-3,,sl-2,,,

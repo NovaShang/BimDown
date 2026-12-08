@@ -1,0 +1,6 @@
+﻿id,name,material,thickness
+wt-exterior-insulation-on-masonry,Exterior - Insulation on Masonry,concrete,0.303
+wt-interior-138mm-partition-1-hr,Interior - 138mm Partition (1-hr),steel,0.1385
+wt-generic-200mm,Generic - 200mm,composite,0.2
+wt-generic-225mm-concrete,Generic - 225mm Concrete,concrete,0.225
+wt-parapet-wall,Parapet Wall,concrete,0.29

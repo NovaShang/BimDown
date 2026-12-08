@@ -1,0 +1,30 @@
+﻿id,type_id,seq,function,material,thickness,name
+tl-1,wt-exterior-insulation-on-masonry,1,finish,insulation,0.1,Insulation / Thermal Barriers - External Wall Insulation
+tl-2,wt-exterior-insulation-on-masonry,2,core,concrete,0.19,Masonry - Concrete Block
+tl-3,wt-exterior-insulation-on-masonry,3,finish,gypsum,0.013,Plasterboard
+tl-4,wt-interior-138mm-partition-1-hr,1,finish,gypsum,0.0155,Plasterboard
+tl-5,wt-interior-138mm-partition-1-hr,2,core,steel,0.092,Metal - Stud Layer
+tl-6,wt-interior-138mm-partition-1-hr,3,finish,gypsum,0.0155,Plasterboard
+tl-7,wt-interior-138mm-partition-1-hr,4,finish,gypsum,0.0155,Plasterboard
+tl-8,wt-generic-200mm,1,core,composite,0.2,
+tl-9,wt-generic-225mm-concrete,1,core,concrete,0.225,Concrete - Cast-in-Place Concrete
+tl-10,wt-parapet-wall,1,finish,insulation,0.1,Insulation / Thermal Barriers - External Wall Insulation
+tl-11,wt-parapet-wall,2,core,concrete,0.19,Masonry - Concrete Block
+tl-12,slt-hollow-core-plank-concrete-topping,1,finish,composite,0.015,Carpet (1)
+tl-13,slt-hollow-core-plank-concrete-topping,2,substrate,concrete,0.05,Concrete - Cast-in-Place Concrete
+tl-14,slt-hollow-core-plank-concrete-topping,3,core,concrete,0.2,Concrete - Cast In Situ
+tl-15,slt-standard-timber-wood-finish,1,finish,wood,0.04,Wood - Flooring
+tl-16,slt-standard-timber-wood-finish,2,core,concrete,0.1,Concrete - Cast-in-Place Concrete
+tl-17,slt-metal-sunscreen,1,core,steel,0.0127,Metal - Sunscreen
+tl-18,slt-concrete-100mm,1,core,concrete,0.1,Concrete - Cast-in-Place Concrete
+tl-19,rot-concrete-deck-tapered-insulation,1,finish,composite,0.002,Roofing - EPDM Membrane
+tl-20,rot-concrete-deck-tapered-insulation,2,insulation,insulation,0.05,Insulation / Thermal Barriers - Rigid insulation
+tl-21,rot-concrete-deck-tapered-insulation,3,core,concrete,0.2,Concrete - Cast In Situ
+tl-22,rot-generic-400mm,1,core,composite,0.4,
+tl-23,rot-generic-75mm,1,core,composite,0.075,
+tl-24,clt-600-x-600mm-grid,1,core,composite,0.036,Default
+tl-25,clt-600-x-600mm-grid,2,finish,ceramic,0.016,Ceiling Tile 600 x 600
+tl-26,clt-plain,1,core,steel,0.045,Metal - Stud Layer
+tl-27,clt-plain,2,core,gypsum,0.012,Plasterboard
+tl-28,clt-furred-ceiling,1,core,steel,0.0222,Metal - Stud Layer
+tl-29,clt-furred-ceiling,2,finish,gypsum,0.0159,Plasterboard

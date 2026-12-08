@@ -1,6 +1,6 @@
-id,number,mesh_file,top_level_id,material,u_grid_count,v_grid_count,u_spacing,v_spacing,panel_material
-cw-10,,,lv-2,composite,3,9,,,Glass
-cw-11,,,lv-2,composite,2,2,0.241,0.33,Glass
-cw-15,,,lv-2,composite,2,2,0.241,0.33,Glass
-cw-17,,,lv-2,composite,2,2,0.241,0.33,Glass
-cw-34,,,lv-2,composite,3,9,,,Glass
+﻿id,number,base_level_id,top_level_id,material,type_id,u_grids,v_grids,panels,door_numbers
+cw-10,,lv-1,lv-2,composite,cwt-exterior-curtain-wall,1.265;2.159;2.53,2.152;4.152;6.152;8.152;8.272;10.152;12.032;12.152;14.152,5:0=door;6:0=door,101A;101B
+cw-11,,lv-1,lv-2,composite,cwt-storefront,2.159;2.4,1.09;1.42,0:0=door,130A
+cw-15,,lv-1,lv-2,composite,cwt-storefront,2.159;2.4,1.42;1.75,2:0=door,114
+cw-17,,lv-1,lv-2,composite,cwt-storefront,2.159;2.4,1.09;1.42,0:0=door,132A
+cw-34,,lv-1,lv-2,composite,cwt-exterior-curtain-wall,1.265;2.159;2.53,2.152;4.152;6.152;8.152;8.272;10.152;12.032;12.152;14.152,5:0=door;6:0=door,101D;101C
