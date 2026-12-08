@@ -596,7 +596,7 @@ export function collectViewParts(input: ViewModelInput): ViewPart[] {
     };
     const runHosts = new Set(scope.elements.filter(e => e.tableName === 'stair_run').map(e => e.attrs.host_id || e.hostId || ''));
     for (const el of scope.elements) {
-      if (!VIEW_TABLES.has(el.tableName) || el.attrs.mesh_file) continue;
+      if (!VIEW_TABLES.has(el.tableName)) continue;
       const mod = getElementModule(el.tableName);
       if (!mod) continue;
       const ctx = ctxAt(scope.baseOf(el));

@@ -616,7 +616,8 @@ class Exporter {
 
   private exportElement(scope: Scope, el: CanonicalElement): void {
     const mod = getElementModule(el.tableName);
-    if (!mod || el.attrs.mesh_file) return;
+    // A mesh_file replaces the 3D view only (spec): export the parametric element.
+    if (!mod) return;
     const ctx = scope.ctxFor(el);
     const t = el.tableName;
     if (t === 'space' || t === 'connector') return; // rooms after the building; ports with MEP
