@@ -43,3 +43,6 @@ export type { SheetExportOptions } from './export/exportSheets.ts';
 export { SHEETS_TOGGLE_EVENT } from './sheets/events.ts';
 export type { SheetDef, ViewportDef, SheetSet } from './sheets/sheetTypes.ts';
 export type { PlanAnnotator, PlanAnnotationContext } from './export/drawing/annotations.ts';
+// Project thumbnail (plan of the start level, small and transparent)
+export { renderPlanThumbnail, planThumbnail, paintThumbnail } from './export/thumbnail.ts';
+export type { PlanThumbnail, ThumbnailOptions } from './export/thumbnail.ts';
