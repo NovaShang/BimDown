@@ -251,6 +251,18 @@ static class GlbExporter
                         }
                     }
                     break;
+                case Mesh mesh when mesh.NumTriangles > 0:
+                    // Topography surfaces (and some imports) are bare meshes, not solids.
+                    for (var i = 0; i < mesh.NumTriangles; i++)
+                    {
+                        var tri = mesh.get_Triangle(i);
+                        result.Add((
+                            ToVec3(tri.get_Vertex(0)),
+                            ToVec3(tri.get_Vertex(1)),
+                            ToVec3(tri.get_Vertex(2)),
+                            mesh.MaterialElementId));
+                    }
+                    break;
                 case GeometryInstance instance:
                     // Symbol geometry = family local coords (shared across instances).
                     // Instance geometry = world coords (unique per placement).

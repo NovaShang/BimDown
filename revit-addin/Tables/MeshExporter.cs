@@ -89,7 +89,9 @@ class MeshExporter : ITableExporter
 
         foreach (var (row, element, shortId) in rowsWithElements)
         {
-            var typeId = element.GetTypeId();
+            // Only unmirrored family instances of one type share a GLB; topography
+            // surfaces, site elements and direct shapes are each their own shape.
+            var typeId = element is FamilyInstance { Mirrored: false } ? element.GetTypeId() : ElementId.InvalidElementId;
 
             // If we already exported this type, reuse the path
             if (typeId != ElementId.InvalidElementId && typeToMeshPath.TryGetValue(typeId, out var cached))
