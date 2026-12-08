@@ -9,7 +9,7 @@
  * 1. level.number: filled from the level name ("01 - Entry Level" -> "01").
  * 2. Column / beam `shape` (required): the old exporter left it empty. A section
  *    with only size_x is a diameter -> round; otherwise rect (the current
- *    exporter's fallback, SectionMapper).
+ *    exporter's fallback, SectionMapper). Rows with a type_id inherit it.
  * 3. opening.csv: drop the computed `level_id` column. The slab openings on lv-2 /
  *    lv-3 were exported with their host's id (sl-1 / sl-2) and the SVG -> GeoJSON
  *    migration then gave all four the same polygon; restore the four loops from the
@@ -24,7 +24,9 @@
  *    family type, so the names survive. Revit rotations face +Y; furniture faces -Y.
  * 6. Wall / curtain wall / room separator ends that stop at another wall's face
  *    (Revit joins) are extended to its location line, so rooms close (hosted
- *    positions follow a moved start).
+ *    positions follow a moved start). Free ends a few cm from another element's
+ *    end (curtain wall lines run off the wall line) are closed with a short
+ *    room separator.
  * 7. GLB files nothing references any more are deleted.
  * 8. _IdMap.csv follows the renames and drops the deleted ids.
  * 9. `bimdown build` (cli/dist, run `npm run build` in cli/ first) recomputes the
@@ -114,7 +116,7 @@ for (const rel of ['lv-1/structure_column.csv', 'lv-2/structure_column.csv', 'lv
   const t = readCsv(rel);
   if (!t) continue;
   for (const r of t.rows) {
-    if (r.shape) continue;
+    if (r.shape || r.type_id) continue; // a type carries the shape
     r.shape = r.size_x && !r.size_y ? 'round' : 'rect';
   }
   writeCsv(t);
@@ -286,6 +288,59 @@ const TYPES = {
         writeCsv(h);
       }
     }
+  }
+
+  // Ends a few cm apart that no line runs through (a curtain wall a few cm off the
+  // wall line, a wall stopping short of a global wall's end): a short room separator
+  // closes the gap without bending either element (on each level the global lines
+  // stand on). Build snaps within one folder itself, so only gaps between a level and
+  // global/ (or over 5 cm) need one.
+  const NEAR = 0.12;
+  const globalsNow = load('global');
+  const elevation = new Map(readCsv('global/level.csv').rows.map((r) => [r.id, Number(r.elevation)]));
+  const spans = new Map();
+  for (const t of LINE_TABLES) {
+    for (const r of readCsv(`global/${t}.csv`)?.rows ?? []) spans.set(`global/${t}.geojson:${r.id}`, [elevation.get(r.base_level_id) ?? -Infinity, elevation.get(r.top_level_id) ?? Infinity]);
+  }
+  for (const dir of levels) {
+    const here = elevation.get(dir);
+    const own = load(dir);
+    const globalsHere = globalsNow.filter((g) => { const [b, t] = spans.get(`${g.rel}:${g.f.properties.id}`) ?? [-Infinity, Infinity]; return b <= here + 1e-6 && t > here + 1e-6; });
+    const targets = [...own, ...globalsHere];
+    const free = (e, p) => !targets.some((o) => o !== e && segDist(p, o.c[0], o.c[1]) < 0.01);
+    const seps = [];
+    for (const e of targets) {
+      for (const p of e.c) {
+        if (!free(e, p)) continue;
+        let near = null;
+        for (const o of targets) {
+          if (o === e) continue;
+          for (const q of o.c) {
+            const dist = Math.hypot(q[0] - p[0], q[1] - p[1]);
+            const sameFolder = o.rel.split('/')[0] === e.rel.split('/')[0];
+            if (dist > 0.01 && dist <= NEAR && (!sameFolder || dist > 0.05) && (near === null || dist < near.dist)) near = { q, o, dist };
+          }
+        }
+        if (!near || seps.some((sp) => sp.some((c) => Math.hypot(c[0] - p[0], c[1] - p[1]) < 0.01))) continue;
+        // End a little inside the other line: build merges ends within 5 cm of one
+        // folder, which would fold a shorter separator to a point.
+        const [a, b] = near.q === near.o.c[0] ? near.o.c : [near.o.c[1], near.o.c[0]];
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const k = Math.min(0.08, len / 2) / len;
+        seps.push([[p[0], p[1]], [round(a[0] + (b[0] - a[0]) * k), round(a[1] + (b[1] - a[1]) * k)]]);
+      }
+    }
+    if (!seps.length) continue;
+    const t = readCsv(`${dir}/room_separator.csv`) ?? { rel: `${dir}/room_separator.csv`, bom: true, headers: ['id', 'number'], rows: [] };
+    const fc = readGeo(`${dir}/room_separator.geojson`);
+    let n = Math.max(0, ...t.rows.map((r) => Number(/^rs-(\d+)$/.exec(r.id)?.[1] ?? 0)));
+    for (const c of seps) {
+      const id = `rs-${++n}`;
+      t.rows.push(Object.fromEntries(t.headers.map((h) => [h, h === 'id' ? id : ''])));
+      fc.features.push({ type: 'Feature', properties: { id }, geometry: { type: 'LineString', coordinates: c } });
+    }
+    writeCsv(t);
+    writeGeo(`${dir}/room_separator.geojson`, fc);
   }
 }
 
