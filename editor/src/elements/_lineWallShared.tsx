@@ -26,7 +26,7 @@ import { resolvedLayers } from '../model/types/catalog.ts';
 import { layerBands, wallFrame, clipToBand, chordAt, type LayerBand } from '../geometry/layerBands.ts';
 import { fineJoins, cutBand, cutChord, type FinishCut, type JoinWall } from '../geometry/layerJoins.ts';
 import { layerColor, layerFill } from './_layerHatch.tsx';
-import { curtainEmbedSpan, curtainWallSpan, embedLength, embedPointAt } from '../geometry/curtainEmbed.ts';
+import { curtainEmbedSpan, embedLength, embedPointAt } from '../geometry/curtainEmbed.ts';
 
 const HOSTED_TABLES = new Set(['door', 'window', 'opening']);
 const DEFAULT_HEIGHT = 3.0;
@@ -349,7 +349,7 @@ export function embeddedCurtainWalls(el: LineElement, ctx: GeometryContext): Wal
     const cw = c as LineElement;
     const span = curtainEmbedSpan(el, el.strokeWidth, cw, 0.005 * upm);
     if (!span) continue;
-    const v = curtainWallSpan(cw.attrs, ctx.levelElevation, ctx.levelElevations, DEFAULT_HEIGHT * upm);
+    const v = resolveHeight(cw.attrs, ctx.levelElevation, ctx.levelElevations, DEFAULT_HEIGHT * upm);
     const sill = Math.max(0, v.baseOffset - wall.baseOffset);
     const top = Math.min(wall.height, v.baseOffset + v.height - wall.baseOffset);
     if (top - sill <= 0.005 * upm) continue;

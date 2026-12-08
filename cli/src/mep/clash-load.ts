@@ -13,6 +13,7 @@ import { effectiveRows } from '../catalog/index.js';
 import { metersToProject, projectUnits, UNIT_TO_M } from '../utils/units.js';
 import { MEP_CURVE_TABLES, num, levelElevations, featuresById } from './load.js';
 import { roofInputFor, solveRoof, verticalThickness } from '../geo/roof-solver.js';
+import { spanTop } from '../vertical-span.js';
 import {
   detectClashes, clashCounts,
   type Clash, type ClashModelIn, type ClashSeverity, type ClashSlabIn, type ClashWallIn, type Vec2, type Vec3, type WallOpeningIn,
@@ -49,7 +50,6 @@ const sectionShape = (s: string | undefined): 'rect' | 'round' => ((s ?? '').tri
 export function loadClashModel(dir: string, level?: string): ClashModelIn {
   const layout = discoverLayout(dir);
   const elev = levelElevations(dir);
-  const sorted = [...elev.values()].sort((a, b) => a - b);
   const unitM = UNIT_TO_M[projectUnits(dir)];
   const defaultHeight = 3 / unitM;
   const dirs: Dir[] = [{ name: 'global', path: layout.globalDir }, ...layout.levelDirs]
@@ -68,8 +68,7 @@ export function loadClashModel(dir: string, level?: string): ClashModelIn {
   const span = (d: Dir, row: Record<string, string>, f: BimDownFeature): [number, number] => {
     const baseLevel = row.base_level_id && elev.has(row.base_level_id) ? elev.get(row.base_level_id)! : d.base;
     const bottom = baseLevel + num(f.properties?.base_offset ?? row.base_offset);
-    const topLevel = elev.get(row.top_level_id ?? '') ?? sorted.find(e => e > baseLevel + 1e-6);
-    let top = topLevel === undefined ? NaN : topLevel + num(f.properties?.top_offset ?? row.top_offset);
+    let top = spanTop({ top_level_id: row.top_level_id, top_offset: (f.properties?.top_offset ?? row.top_offset) as string | number | undefined }, baseLevel, elev) ?? NaN;
     if (!(top > bottom)) top = bottom + (num(row.height) > 0 ? num(row.height) : defaultHeight);
     return [bottom, top];
   };

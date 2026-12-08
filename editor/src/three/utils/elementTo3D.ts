@@ -1,3 +1,4 @@
+import { verticalSpan } from '../../geometry/verticalSpan.ts';
 import type { CanonicalElement, LineElement, SpatialLineElement, PointElement, PolygonElement } from '../../model/elements.ts';
 
 export interface BoxParams {
@@ -31,42 +32,20 @@ const TOP_LINE_TABLES = ['beam', 'brace'];
 /** Polygons whose level + base_offset is the TOP face; the body hangs down by `thickness`. */
 const TOP_ANCHORED_POLYGONS = ['slab', 'structure_slab', 'foundation'];
 
-/** Resolve element height from top_level_id / top_offset / base_offset */
+/**
+ * Base offset and height of a level-anchored element per the spec (vertical_span):
+ * top = top_level_id (blank = the level immediately above) + top_offset. Falls back to
+ * `attrs.height` / `fallback` only on the highest level. Shared with the CLI
+ * (geometry/verticalSpan.ts); the schedules' spanHeight uses the same rule.
+ */
 export function resolveHeight(
   attrs: Record<string, string>,
   levelElevation: number,
   levelElevations: Map<string, number>,
   fallback: number,
 ): { height: number; baseOffset: number } {
-  const baseOffset = parseFloat(attrs.base_offset) || 0;
-
-  if (attrs.top_level_id && levelElevations.has(attrs.top_level_id)) {
-    const topElev = levelElevations.get(attrs.top_level_id)!;
-    const topOffset = parseFloat(attrs.top_offset) || 0;
-    const height = (topElev + topOffset) - (levelElevation + baseOffset);
-    return { height: Math.max(height, 0.01), baseOffset };
-  }
-
-  // No top_level_id: find next level above (at least 3m higher) to avoid partial mezzanine issues
-  const baseElev = levelElevation + baseOffset;
-  const MIN_SPAN = 3.0;
-  let bestTopElev = Infinity;
-  for (const elev of levelElevations.values()) {
-    if (elev >= baseElev + MIN_SPAN && elev < bestTopElev) {
-      bestTopElev = elev;
-    }
-  }
-  if (bestTopElev < Infinity) {
-    const height = bestTopElev - baseElev;
-    return { height: Math.max(height, 0.01), baseOffset };
-  }
-
-  if (attrs.height) {
-    const h = parseFloat(attrs.height);
-    if (h > 0) return { height: h, baseOffset };
-  }
-
-  return { height: fallback, baseOffset };
+  const { height, baseOffset } = verticalSpan(attrs, levelElevation, levelElevations, fallback);
+  return { height, baseOffset };
 }
 
 /** Convert a LINE element to a 3D box */

@@ -19,7 +19,8 @@ import {
   type CornerPost, type CornerWall, type CurtainGrid, type CwPiece, type EndMullion, type MullionSpec,
 } from './curtainWallLayout.ts';
 import CurtainWallPanel from './CurtainWallPanel.tsx';
-import { curtainWallSpan, embedCircle, type EmbedCircle } from '../geometry/curtainEmbed.ts';
+import { embedCircle, type EmbedCircle } from '../geometry/curtainEmbed.ts';
+import { resolveHeight } from '../three/utils/elementTo3D.ts';
 
 const DEFAULT_HEIGHT = 3.0;
 
@@ -53,7 +54,7 @@ function resolveLevelHeight(
   levelElevations: Map<string, number>,
   unitsPerMetre: number,
 ): { height: number; baseOffset: number } {
-  return curtainWallSpan(attrs, levelElevation, levelElevations, DEFAULT_HEIGHT * unitsPerMetre);
+  return resolveHeight(attrs, levelElevation, levelElevations, DEFAULT_HEIGHT * unitsPerMetre);
 }
 
 /** Corner joins of every curtain wall in scope, once per geometry pass. */

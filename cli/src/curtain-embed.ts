@@ -102,16 +102,3 @@ function arcEmbedSpan(wall: EmbedLine, thickness: number, cw: EmbedLine, tol: nu
   const sLo = Math.max(0, lo) * w.r, sHi = Math.min(wl, hi) * w.r;
   return sHi - sLo > tol ? { lo: sLo, hi: sHi } : null;
 }
-
-/** Vertical span of a curtain wall: base offset from its level and height (same rule as its 3D). */
-export function curtainWallSpan(
-  attrs: Record<string, string>, levelElevation: number, levelElevations: Map<string, number>, defaultHeight = 3,
-): { height: number; baseOffset: number } {
-  const baseOffset = parseFloat(attrs.base_offset || '0') || 0;
-  const topLevelId = attrs.top_level_id;
-  if (topLevelId && levelElevations.has(topLevelId)) {
-    const topOff = parseFloat(attrs.top_offset || '0') || 0;
-    return { height: Math.max(0.01, levelElevations.get(topLevelId)! + topOff - (levelElevation + baseOffset)), baseOffset };
-  }
-  return { height: defaultHeight, baseOffset };
-}

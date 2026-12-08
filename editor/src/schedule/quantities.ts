@@ -25,6 +25,7 @@ import { elementQuantities as structuralQuantities, massOf, ringArea } from '../
 import { isShaft } from '../model/crossLevel.ts';
 import { curtainEmbedSpan } from '../geometry/curtainEmbed.ts';
 import { metre } from '../annotation/geometry.ts';
+import { spanTop } from '../geometry/verticalSpan.ts';
 
 export interface ElementQuantities {
   length?: number;
@@ -87,16 +88,13 @@ export function lineLength(el: CanonicalElement): number {
   return 0;
 }
 
-/** Height of a vertical-span element per the CLI's hydrate rules, or undefined. */
+/** Height of a vertical-span element (spec vertical_span, geometry/verticalSpan.ts), or undefined on the top level. */
 export function spanHeight(el: CanonicalElement, baseLevel: Level, levels: Level[]): number | undefined {
-  const sorted = [...levels].sort((a, b) => a.elevation - b.elevation);
-  const baseId = el.attrs.base_level_id || baseLevel.id;
-  const base = sorted.find(l => l.id === baseId) ?? baseLevel;
-  const topId = el.attrs.top_level_id;
-  const top = topId ? sorted.find(l => l.id === topId) : sorted[sorted.findIndex(l => l.id === base.id) + 1];
-  if (!top) return undefined;
-  const num = (v: string | undefined) => (Number.isFinite(parseFloat(v ?? '')) ? parseFloat(v!) : 0);
-  return top.elevation + num(el.attrs.top_offset) - (base.elevation + num(el.attrs.base_offset));
+  const base = levels.find(l => l.id === el.attrs.base_level_id) ?? baseLevel;
+  const top = spanTop(el.attrs, base.elevation, new Map(levels.map(l => [l.id, l.elevation])));
+  if (top === undefined) return undefined;
+  const baseOffset = parseFloat(el.attrs.base_offset ?? '');
+  return top - (base.elevation + (Number.isFinite(baseOffset) ? baseOffset : 0));
 }
 
 function openingArea(wall: CanonicalElement, hosted: CanonicalElement[]): number {
