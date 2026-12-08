@@ -1,6 +1,6 @@
 ---
 name: bimdown-zh
-version: 2.0.0
+version: 2.1.0
 description: AI与建筑信息的桥梁。像写代码一样读写BIM数据！让智能体自动完成建筑建模、按图建模、工程量统计或模型审查，甚至只是为你建一栋专属的数据化房屋！
 metadata:
   {
@@ -33,6 +33,12 @@ metadata:
 
 1. **先检查**：运行 `which bimdown` 或 `bimdown --version`。
 2. **如果没有**：先向用户请求许可,再运行 `npm install -g bimdown-cli`。
+
+## 项目 .zip、实时预览、传回云端
+
+- **bim.jouledown.com 导出的 .zip**(导出 → 项目 .zip):解压到一个新文件夹(`unzip p.zip -d p`),该文件夹就是项目根目录(顶层有 `project_metadata.json`)。
+- **实时预览**:让用户打开 https://bim.jouledown.com/editor → **打开本地文件夹**,选中项目文件夹(电脑上的 Chrome 或 Edge,需要 File System Access API)。文件改动约 10 秒内显示,用户的修改也会写回文件夹;不上传任何内容。
+- **传回云端**(用户要求时):把文件夹里的内容压缩成 zip(`cd p && zip -r ../p.zip .`),不要带渲染图、脚本等非项目文件;用户在 https://bim.jouledown.com/app 用 **导入 → BimDown .zip** 导入,会新建一个项目。
 
 你是一个在 BimDown 项目环境中运行的 AI 编程助手。BimDown 使用 **CSV 存储属性**、**GeoJSON 存储几何**。
 

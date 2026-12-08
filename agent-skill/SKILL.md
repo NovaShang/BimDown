@@ -1,6 +1,6 @@
 ---
 name: bimdown
-version: 2.2.0
+version: 2.3.0
 description: Read, create and edit BIM models in the BimDown format (CSV attributes + GeoJSON geometry, one folder per level) with the `bimdown` CLI — architecture, structure, foundations and MEP. Use when asked to build a building model from drawings or a brief, to query or check an existing BimDown project, or when a task mentions BimDown / bim.jouledown.com.
 metadata:
   {
@@ -30,6 +30,12 @@ BimDown is a plain-text BIM format: **CSV for attributes, GeoJSON for geometry**
 ## Setup
 
 `bimdown --version` must work. If it is missing, ask the user before running `npm install -g bimdown-cli`.
+
+## Project .zip, live preview, back to the cloud
+
+- **A .zip from bim.jouledown.com** (Export → Project .zip): unzip it into a new folder (`unzip p.zip -d p`); that folder is the project root (`project_metadata.json` at the top).
+- **Live preview**: tell the user to open https://bim.jouledown.com/editor → **Open local folder** and pick the project folder (desktop Chrome or Edge: it needs the File System Access API). It picks up file changes about every 10 s and writes the user's edits back; nothing is uploaded.
+- **Back to the cloud** (only if asked): zip the folder's contents (`cd p && zip -r ../p.zip .`) with no renders, scripts or other non-project files; the user imports it with **Import → BimDown .zip** on https://bim.jouledown.com/app, which creates a new project.
 
 ## 1. Project layout
 
