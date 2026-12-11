@@ -41,8 +41,10 @@ describe('validateStructure — project_metadata.json', () => {
   it('allows licence / attribution notes in the project root, nothing else', () => {
     writeMeta({ format_version: '3.0' });
     for (const f of ['LICENSE.txt', 'README.md', 'NOTICE', 'notes.txt']) writeFileSync(join(testDir, f), 'x');
+    mkdirSync(join(testDir, 'renders'));
+    writeFileSync(join(testDir, 'renders', '20261211-iso.png'), 'x');
     expect(validateStructure(testDir)).toEqual([
-      'notes.txt  unexpected entry in project root — only global/, lv-{n}/, mesh/, underlays/, _IdMap.csv, project_metadata.json and LICENSE/README notes are allowed',
+      'notes.txt  unexpected entry in project root — only global/, lv-{n}/, mesh/, underlays/, renders/, _IdMap.csv, project_metadata.json and LICENSE/README notes are allowed',
     ]);
   });
 

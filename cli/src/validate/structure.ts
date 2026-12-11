@@ -120,7 +120,7 @@ export function validateStructure(dir: string): string[] {
   }
 
   // Reject top-level entries other than global/, lv-{n}/, project_metadata.json,
-  // _IdMap.csv (UUID↔short-id map), mesh/ (GLB assets), underlays/ (tracing references)
+  // _IdMap.csv (UUID↔short-id map), mesh/ (GLB assets), underlays/ (tracing references), renders/ (pictures)
   // and the licence / attribution notes a shared model must carry (LICENSE.txt, README.md, …).
   const topEntries = readdirSync(dir);
   for (const f of topEntries) {
@@ -129,7 +129,7 @@ export function validateStructure(dir: string): string[] {
     if (f === '_IdMap.csv' || ASSET_DIRS.has(f)) continue;
     if (f.startsWith('.')) continue;
     if (ROOT_NOTE_FILE.test(f)) continue;
-    issues.push(`${f}  unexpected entry in project root — only global/, lv-{n}/, mesh/, underlays/, _IdMap.csv, project_metadata.json and LICENSE/README notes are allowed`);
+    issues.push(`${f}  unexpected entry in project root — only global/, lv-{n}/, mesh/, underlays/, renders/, _IdMap.csv, project_metadata.json and LICENSE/README notes are allowed`);
   }
 
   issues.push(...validateUnderlayFiles(dir));

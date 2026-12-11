@@ -1,8 +1,8 @@
 import { readdirSync, statSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** Top-level asset directories: mesh/ (GLB, mesh.mesh_file) and underlays/ (underlay.file). */
-export const ASSET_DIRS = new Set(['mesh', 'underlays']);
+/** Top-level asset directories: mesh/ (GLB, mesh.mesh_file), underlays/ (underlay.file) and renders/ (pictures of the model). */
+export const ASSET_DIRS = new Set(['mesh', 'underlays', 'renders']);
 
 export interface ProjectLayout {
   root: string;

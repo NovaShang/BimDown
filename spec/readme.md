@@ -39,6 +39,7 @@ BimDown uses **CSV for attributes** and a **geometry layer** that may be encoded
 ├── 2F/
 │   └── ...
 ├── underlays/                       # optional: tracing references (png/jpg/webp/pdf/dxf), see global/underlay.csv
+├── renders/                         # optional: pictures of the model (png/jpg/webp); not read by any tool
 ├── _IdMap.csv                       # UUID ↔ short ID mapping (Revit round-trip)
 └── LICENSE.txt                      # optional licence / attribution note (also README, NOTICE, CREDITS; .txt/.md)
 ```
