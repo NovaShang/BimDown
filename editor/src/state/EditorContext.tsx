@@ -1,8 +1,9 @@
-import { createContext, useContext, useReducer, useMemo, useRef, type ReactNode, type Dispatch } from 'react';
+import { createContext, useContext, useEffect, useReducer, useMemo, useRef, type ReactNode, type Dispatch } from 'react';
 import type { EditorState, EditorAction } from './editorTypes.ts';
 import { editorReducer, initialState } from './editorReducer.ts';
 import { syncAnnotations } from '../annotation/sync.ts';
 import { toElementId } from '../model/ids.ts';
+import { loadViewModePref, saveViewModePref } from './startViewMode.ts';
 
 /** Selection-only slice — changes here do NOT trigger re-renders in document consumers. */
 interface SelectionState {
@@ -49,8 +50,12 @@ export function unsavedMutationKeys(state: Pick<EditorState, 'mutationLog' | 'la
   return { keys, version };
 }
 
-export function EditorProvider({ children, readonly }: { children: ReactNode; readonly?: boolean }) {
-  const [state, dispatch] = useReducer(rootReducer, { ...initialState, readonly: readonly ?? false });
+/** `viewModeKey`: names the model so the 2D / 3D view the user picks is remembered for it. */
+export function EditorProvider({ children, readonly, viewModeKey }: { children: ReactNode; readonly?: boolean; viewModeKey?: string }) {
+  const [state, dispatch] = useReducer(rootReducer, viewModeKey, key => ({
+    ...initialState, readonly: readonly ?? false, viewModePref: loadViewModePref(key),
+  }));
+  useEffect(() => { saveViewModePref(viewModeKey, state.viewModePref ?? null); }, [viewModeKey, state.viewModePref]);
 
   // Stable selection reference — only changes when selectedIds/hoveredId actually change.
   // selectedRawIds is pre-computed here so per-element render paths can do an

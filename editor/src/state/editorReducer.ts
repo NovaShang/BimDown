@@ -1,4 +1,4 @@
-import type { EditorState, EditorAction } from './editorTypes.ts';
+import type { EditorState, EditorAction, ViewMode } from './editorTypes.ts';
 import type { SnapType } from '../utils/snap.ts';
 import type { CanonicalElement, LineElement, SpatialLineElement, PointElement, PolygonElement } from '../model/elements.ts';
 import { emptyHistory, pushCommand, applyUndo, applyRedo, createCommand } from '../model/history.ts';
@@ -20,6 +20,7 @@ import type { LayerData } from '../types.ts';
 import { getElementModule } from '../elements/registry.ts';
 import { portRefTargetsHost } from '../utils/portRef.ts';
 import { pickStartDiscipline, pickStartLevel } from './startLevel.ts';
+import { hasModelContent, startViewMode, toolNeeds2D } from './startViewMode.ts';
 import { applyMoveJoins, applyReshapeJoins, findWallJoins, rehostChildren } from '../geometry/wallJoins.ts';
 import { reresolveElements, reresolveProject, retypeElements } from './typeEdits.ts';
 import { EMPTY_CATALOG, reresolveTypeAttrs } from '../model/types/catalog.ts';
@@ -91,6 +92,7 @@ export const initialState: EditorState = {
   currentLevel: '',
 
   viewMode: '2d',
+  viewModePref: null,
   floor3DMode: 'all',
 
   readonly: false,
@@ -382,6 +384,22 @@ function withProjectSelection(state: EditorState, action: Extract<EditorAction, 
   return action.type === 'DELETE_ELEMENTS' ? { ...next, selectedIds: new Set() } : { ...next, projectSelection: state.projectSelection };
 }
 
+/** Switch 2D / 3D: select ↔ orbit follow, and 3D all-floors shows every floor's layers. */
+function applyViewMode(state: EditorState, mode: ViewMode): EditorState {
+  let tool = state.activeTool;
+  if (mode === '3d' && tool === 'select') tool = 'orbit';
+  if (mode === '2d' && tool === 'orbit') tool = 'select';
+  // Entering 3D all-floors after a 2D level switch (which keeps only that
+  // level's layers): show every floor's layers again, e.g. the columns and
+  // foundations of the levels below.
+  let visibleLayers = state.visibleLayers;
+  if (mode === '3d' && state.floor3DMode === 'all' && state.project) {
+    visibleLayers = new Set(visibleLayers);
+    addAllFloorLayers(visibleLayers, state.project.floors);
+  }
+  return { ...state, viewMode: mode, activeTool: tool, visibleLayers };
+}
+
 function coreReducer(state: EditorState, action: EditorAction): EditorState {
   // Readonly guard: silently reject all mutation actions
   if (state.readonly && MUTATION_ACTIONS.has(action.type)) return state;
@@ -393,20 +411,15 @@ function coreReducer(state: EditorState, action: EditorAction): EditorState {
 
   switch (action.type) {
     case 'SET_VIEW_MODE': {
-      let tool = state.activeTool;
-      // Auto-switch between select ↔ orbit when toggling 2D/3D
-      if (action.mode === '3d' && tool === 'select') tool = 'orbit';
-      if (action.mode === '2d' && tool === 'orbit') tool = 'select';
-      // Entering 3D all-floors after a 2D level switch (which keeps only that
-      // level's layers): show every floor's layers again, e.g. the columns and
-      // foundations of the levels below.
-      let visibleLayers = state.visibleLayers;
-      if (action.mode === '3d' && state.floor3DMode === 'all' && state.project) {
-        visibleLayers = new Set(visibleLayers);
-        addAllFloorLayers(visibleLayers, state.project.floors);
-      }
-      return { ...state, viewMode: action.mode, activeTool: tool, visibleLayers };
+      const next = applyViewMode(state, action.mode);
+      return action.explicit ? { ...next, viewModePref: action.mode } : next;
     }
+
+    case 'SHOW_MODEL_3D':
+      if (state.viewMode === '3d' || state.viewModePref || !hasModelContent(state.project)) return state;
+      // Not while the user is drawing / modifying in the plan
+      if (toolNeeds2D(state.activeTool)) return state;
+      return applyViewMode(state, '3d');
 
     case 'SET_FLOOR_3D_MODE': {
       let visibleLayers = state.visibleLayers;
@@ -455,7 +468,10 @@ function coreReducer(state: EditorState, action: EditorAction): EditorState {
       if (state.floor3DMode === 'all') addAllFloorLayers(visibleLayers, project.floors);
 
       const views = model === state.modelName ? state.views : initialViewsState;
-      return { ...state, modelName: model, project, grids, loading: false, currentLevel, visibleLayers, activeDiscipline, views };
+      const loaded = { ...state, modelName: model, project, grids, loading: false, currentLevel, visibleLayers, activeDiscipline, views };
+      // First load of a model picks its view; reloads keep the current one
+      if (state.project && model === state.modelName) return loaded;
+      return applyViewMode(loaded, action.viewMode ?? startViewMode(project, state.viewModePref ?? null));
     }
 
     case 'SET_LOADING':
@@ -615,6 +631,8 @@ function coreReducer(state: EditorState, action: EditorAction): EditorState {
     case 'SET_TOOL': {
       // In 3D mode, 'select' should become 'orbit' (the 3D equivalent default tool)
       let tool = action.tool;
+      // Authoring tools work in the plan: leave 3D for them
+      if (state.viewMode === '3d' && toolNeeds2D(tool)) state = applyViewMode(state, '2d');
       if (state.viewMode === '3d' && tool === 'select') tool = 'orbit';
       return {
         ...state,

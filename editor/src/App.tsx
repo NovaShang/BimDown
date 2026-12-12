@@ -59,7 +59,7 @@ export default function App() {
     <ErrorBoundary>
       <TooltipProvider>
         <DataSourceProvider ds={ds}>
-          <EditorProvider readonly={readonly}>
+          <EditorProvider readonly={readonly} viewModeKey={`local:${projectId ?? model}`}>
             <AppInner />
           </EditorProvider>
         </DataSourceProvider>

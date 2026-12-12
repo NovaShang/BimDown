@@ -91,7 +91,7 @@ export default function TopBar({ warningCount = 0 }: { warningCount?: number }) 
                 ? 'bg-[var(--accent-dim)] text-[var(--color-accent)]'
                 : 'bg-transparent text-muted-foreground hover:bg-accent hover:text-foreground'
             )}
-            onClick={() => dispatch({ type: 'SET_VIEW_MODE', mode })}
+            onClick={() => dispatch({ type: 'SET_VIEW_MODE', mode, explicit: true })}
           >
             {mode}
           </button>

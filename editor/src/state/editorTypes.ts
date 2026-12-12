@@ -36,6 +36,8 @@ export interface EditorState {
   currentLevel: string;
 
   viewMode: ViewMode;
+  /** The view the user picked for this model (TopBar), remembered per model; null = automatic. */
+  viewModePref?: ViewMode | null;
   floor3DMode: Floor3DMode;
 
   readonly: boolean;
@@ -155,9 +157,13 @@ export interface TypedInput {
 }
 
 export type EditorAction =
-  | { type: 'SET_VIEW_MODE'; mode: ViewMode }
+  /** `explicit`: the user's own pick (remembered for the model, automatic switches then leave it). */
+  | { type: 'SET_VIEW_MODE'; mode: ViewMode; explicit?: boolean }
+  /** After the model was built (e.g. an AI run): 3D, unless it is empty or the user picked a view. */
+  | { type: 'SHOW_MODEL_3D' }
   | { type: 'SET_FLOOR_3D_MODE'; mode: Floor3DMode }
-  | { type: 'SET_PROJECT'; model: string; project: ProjectData; grids: GridData[] }
+  /** `viewMode`: the view to open in (first load of a model only); default per startViewMode. */
+  | { type: 'SET_PROJECT'; model: string; project: ProjectData; grids: GridData[]; viewMode?: ViewMode }
   | { type: 'SET_LOADING'; loading: boolean }
   | { type: 'SET_LEVEL'; levelId: string }
   | { type: 'TOGGLE_LAYER'; key: string }
